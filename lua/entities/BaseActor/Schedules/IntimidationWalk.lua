@@ -26,21 +26,14 @@ local function fCalcNeuralVoid( MyTable )
 	return math.min( flVoidable * flVoidFraction, flAmount )
 end
 
-local function fHandleRelief( self, MyTable )
-	if math.random() < fGetExcreteChance( MyTable ) then
-		MyTable.TauntExcrete( self, fCalcNeuralVoid( MyTable ), MyTable, function()
-			MyTable.SetSchedule( self, math.random( 2 ) == 1 && "WeaponsPlatformMelee" || "WeaponsPlatformStrut", MyTable )
-		end )
-
+local function fTauntOrExcrete( self, MyTable, pEnemy )
+	if MyTable.LAT_flAmount && math.random() < fGetExcreteChance( MyTable ) then
+		MyTable.TauntExcrete( self, fCalcNeuralVoid( MyTable ), MyTable )
+		MyTable.SetSchedule( self, math.random( 3 ) == 1 && "WeaponsPlatformMelee" || "WeaponsPlatformStrut", MyTable )
 		return true
 	end
-end
 
-local function fTauntOrExcrete( self, MyTable, pEnemy )
-	if fHandleRelief( self, MyTable ) then return true end
-
-	// Standard dry intimidation display
-	if math.random( 3 ) == 1 then
+	if MyTable.Taunt && math.random( 4 ) == 1 then
 		MyTable.Taunt( self, pEnemy, MyTable )
 		MyTable.SetSchedule( self, math.random( 3 ) == 1 && "WeaponsPlatformMelee" || "WeaponsPlatformStrut", MyTable )
 		return true
@@ -56,10 +49,10 @@ RegisterSchedule( "IntimidationWalk", { Execute = function( self, pSchedule, MyT
 	local fGekkoChirpControllerCombat = MyTable.GekkoChirpControllerCombat
 	if fGekkoChirpControllerCombat then fGekkoChirpControllerCombat( self, MyTable ) end
 
-	if table.IsEmpty( MyTable.tEnemies ) then return true end
+	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
@@ -92,10 +85,10 @@ RegisterSchedule( "IntimidationWalkDramaticTurn", { Execute = function( self, pS
 	local fGekkoChirpControllerCombat = MyTable.GekkoChirpControllerCombat
 	if fGekkoChirpControllerCombat then fGekkoChirpControllerCombat( self, MyTable ) end
 
-	if table.IsEmpty( MyTable.tEnemies ) then return true end
+	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
@@ -129,7 +122,7 @@ RegisterSchedule( "IntimidationWalkDramaticTurn", { Execute = function( self, pS
 
 	MyTable.ManageFlankPath( self, pEnemyPath, pEnemy, pSchedule, MyTable )
 
-	MyTable.Stand( self, MyTable )
+	MyTable.Stand( self )
 
 	if !pSchedule.m_bInitialized then
 		MyTable.vaAimTargetBody = LerpAngle( .5, self:GetAngles(), ( pEnemy:GetPos() + pEnemy:OBBCenter() - self:GetPos() ):Angle() )
@@ -148,20 +141,6 @@ RegisterSchedule( "IntimidationWalkDramaticTurn", { Execute = function( self, pS
 
 	pSchedule.flLeaveTime = pSchedule.flLeaveTime - MyTable.m_flFrameTime
 
-	if pSchedule.flLeaveTime <= 0 then
-		if fTauntOrExcrete( self, MyTable ) then return end
-
-		local i = math.random( 3 )
-		if i == 1 then
-			MyTable.SetSchedule( self, "IntimidationWalkInternal", MyTable )
-		elseif i == 2 then
-			MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
-		elseif i == 3 then
-			MyTable.SetSchedule( self, "WeaponsPlatformStrut", MyTable )
-		end
-		return
-	end
-
 	MyTable.flOverrideBodyDampingThisTick = MyTable.flBodyDamping * pSchedule.flBodyDamp
 
 	MyTable.vaAimTargetPose = pEnemy:GetPos() + pEnemy:OBBCenter()
@@ -177,16 +156,30 @@ RegisterSchedule( "IntimidationWalkDramaticTurn", { Execute = function( self, pS
 		pSchedule.flLeaveTime = pSchedule.flLeaveTime - MyTable.m_flFrameTime
 		return
 	end
+
+	if pSchedule.flLeaveTime <= 0 then
+		if fTauntOrExcrete( self, MyTable ) then return end
+
+		local i = math.random( 3 )
+		if i == 1 then
+			MyTable.SetSchedule( self, "IntimidationWalkInternal", MyTable )
+		elseif i == 2 then
+			MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
+		elseif i == 3 then
+			MyTable.SetSchedule( self, "WeaponsPlatformStrut", MyTable )
+		end
+		return
+	end
 end } )
 
 RegisterSchedule( "IntimidationWalkInternal", { Execute = function( self, pSchedule, MyTable )
 	local fGekkoChirpControllerCombat = MyTable.GekkoChirpControllerCombat
 	if fGekkoChirpControllerCombat then fGekkoChirpControllerCombat( self, MyTable ) end
 
-	if table.IsEmpty( MyTable.tEnemies ) then return true end
+	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
@@ -249,7 +242,15 @@ RegisterSchedule( "IntimidationWalkInternal", { Execute = function( self, pSched
 		return
 	end
 
-	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .14 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
+	local pEnemyPath = MyTable.pEnemyPath
+	if !pEnemyPath then
+		pEnemyPath = Path "Follow"
+		MyTable.pEnemyPath = pEnemyPath
+	end
+
+	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .06 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
+		pEnemyPath:Invalidate()
+
 		if MyTable.HandleHeadJump then
 			MyTable.HandleHeadJump( self, MyTable, pEnemy, pSchedule, function()
 				if math.random( 2 ) == 1 then
@@ -282,16 +283,10 @@ RegisterSchedule( "IntimidationWalkInternal", { Execute = function( self, pSched
 		return
 	end
 
-	local pEnemyPath = MyTable.pEnemyPath
-	if !pEnemyPath then
-		pEnemyPath = Path "Follow"
-		MyTable.pEnemyPath = pEnemyPath
-	end
-
 	MyTable.ManageFlankPath( self, pEnemyPath, pEnemy, pSchedule, MyTable )
 
-	MyTable.MoveAlongPath( self, pEnemyPath, MyTable.flFasterWalkSpeed || MyTable.flWalkSpeed, _, SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ), nil, nil, nil, function()
-		if pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
+	MyTable.MoveAlongPath( self, pEnemyPath, MyTable.flPurposeWalkSpeed || MyTable.flWalkSpeed, _, SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ), nil, nil, nil, function()
+		if MyTable.HandleHeadJumpStill && pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
 			//	pEnemyPath:Invalidate()
 
 			MyTable.HandleHeadJumpStill( self, MyTable, pEnemy, pSchedule, function()
@@ -302,7 +297,7 @@ RegisterSchedule( "IntimidationWalkInternal", { Execute = function( self, pSched
 			return true
 		end
 	end, function()
-		if pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
+		if MyTable.HandleHeadJumpStill && pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
 			pEnemyPath:Invalidate()
 
 			MyTable.HandleHeadJumpStill( self, MyTable, pEnemy, pSchedule, function()

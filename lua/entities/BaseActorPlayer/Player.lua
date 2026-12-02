@@ -15,6 +15,7 @@ local FL = FL_DUCKING + FL_ANIMDUCKING
 function ENT:Crouching() return self:IsFlagSet( FL ) end
 function ENT:GetCrouchTarget() return self:Crouching() && 0 || 1 end
 function ENT:SetCrouchTarget( flHeight )
+	flHeight = flHeight || 1
 	if flHeight < .5 || self:GetNW2Bool "CTRL_bSliding" then self:AddFlags( FL ) else self:RemoveFlags( FL ) end
 end
 

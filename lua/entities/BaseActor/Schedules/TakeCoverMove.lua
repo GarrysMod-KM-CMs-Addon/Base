@@ -35,7 +35,7 @@ RegisterSchedule( "TakeCoverMove", {
 		if MyTable.GAME_flSuppression > self:Health() * 4 then MyTable.SetSchedule( self, "TakeCover", MyTable ) return end
 
 		local pEnemy = MyTable.Enemy
-		if !IsValid( pEnemy ) then return true end
+		if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 

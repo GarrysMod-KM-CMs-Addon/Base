@@ -20,7 +20,7 @@ local assert = assert
 RegisterSchedule( "PlantToShoot", {
 	Execute = function( self, pSchedule, MyTable )
 		local pEnemy = MyTable.Enemy
-		if !IsValid( pEnemy ) then return true end
+		if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 
@@ -85,7 +85,7 @@ RegisterSchedule( "PlantToShoot", {
 RegisterSchedule( "PlantToShootPlant", {
 	Execute = function( self, pSchedule, MyTable )
 		local pEnemy = MyTable.Enemy
-		if !IsValid( pEnemy ) then return true end
+		if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 

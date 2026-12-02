@@ -4,7 +4,7 @@ RegisterSchedule( "VehicleAirEngage", { Execute = function( self, pSchedule, MyT
 	local tEnemies = MyTable.tEnemies
 	if table.IsEmpty( tEnemies ) then return true end
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 	local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 	local pVehicle = MyTable.GAME_pVehicle
 	if bit.band( pVehicle.TRAVERSES, TRAVERSES_AIR ) == 0 then MyTable.SetSchedule( self, "VehicleBase", MyTable ) return end

@@ -27,7 +27,7 @@ ENT.tPreScheduleResetVariables = {}
 ENT.tPreScheduleResetVariables.WEAPON_STANCE = false
 
 function ENT:PreScheduleResetVariables( MyTable )
-	self:SetNW2Int( "WEAPON_STANCE", MyTable.WEAPON_STANCE || WEAPON_STANCE_DEFAULT )
+	self:SetNW2Int( "WEAPON_STANCE", MyTable.WEAPON_STANCE || WEAPON_STANCE_SHOULDER )
 end
 
 function ENT:MoveAlongPathToCover( pPath, tFilter, flTolerance )

@@ -16,6 +16,7 @@ function ENT:SetupDataTables()
 	self:NetworkVar( "Float", "Brightness" )
 	// Used by `Shadows`, mode 1: the distance to the trace's `HitPos`
 	self:NetworkVar( "Float", "TrueDistance" )
+	self:NetworkVar( "Float", "AmbientDistance" )
 	// 0: Use Splinter Cell: Blacklist (modified Unreal Engine 2) inspired shadows (recommended)
 	// 1: Use EXTREMELY EXPENSIVE shadows drawn by Vulcan (does not render AT ALL on weak platforms!)
 	self:NetworkVar( "Bool", "Shadows" )
@@ -35,6 +36,10 @@ end
 
 local CEntity_GetTable = FindMetaTable( "Entity" ).GetTable
 
+local math_Clamp = math.Clamp
+
+local AMBIENT_SIZE = 1.5
+
 if SERVER then
 	function ENT:Initialize()
 		self:Update()
@@ -49,10 +54,8 @@ if SERVER then
 	end
 
 	local util_TraceLine = util.TraceLine
-	local math = math
 	local math_cos = math.cos
 	local math_acos = math.acos
-	local math_Clamp = math.Clamp
 
 	function ENT:Update()
 		local t = { [ self ] = true }
@@ -69,16 +72,18 @@ if SERVER then
 			for _, e in ipairs( pParent:GetChildren() ) do t[ e ] = true end
 		end
 
+		local flAmbient = self:GetDistance() * AMBIENT_SIZE
+
 		local tr = util_TraceLine {
 			start = self:GetPos(),
-			endpos = self:GetPos() + self:GetForward() * 999999,
+			endpos = self:GetPos() + self:GetForward() * flAmbient,
 			filter = function( ent ) return t[ ent ] == nil end,
 			mask = MASK_VISIBLE_AND_NPCS
 		}
 
-		f = math.Clamp( tr.HitPos:Distance( self:GetPos() ) + 128, 0, self:GetDistance() )
-		self.flShadowDistance = f
-		self:SetTrueDistance( f )
+		local flDistance = tr.HitPos:Distance( self:GetPos() )
+		self:SetTrueDistance( math.min( flDistance * 1.1, self:GetDistance() ) )
+		self:SetAmbientDistance( math.min( flDistance * ( 1 + 1 / 3 ), flAmbient ) )
 	end
 
 	function ENT:KeyValue( k, v )
@@ -147,6 +152,10 @@ local tonumber = tonumber
 function ENT:Update( MyTable )
 	if #self:GetTexture() <= 0 then self:SetTexture "effects/flashlight/soft" end
 
+	// HACK
+	local pOwner = self:GetOwner()
+	if IsValid( pOwner ) then self:SetAngles( pOwner:EyeAngles() ) end
+
 	local pTexture = MyTable.m_pProjectedTexture
 	if !pTexture then
 		pTexture = ProjectedTexture()
@@ -158,7 +167,6 @@ function ENT:Update( MyTable )
 	pTexture:SetTexture( self:GetTexture() )
 	pTexture:SetShadowFilter( 0 )
 	pTexture:SetNearZ( math_max( tonumber( self:GetMinDistance() ), 10 ) )
-	pTexture:SetFarZ( self:GetDistance() )
 	pTexture:SetColor( self:GetLightColor():ToColor() )
 	pTexture:SetBrightness( self:GetBrightness() )
 	pTexture:SetHorizontalFOV( self:GetHorFOV() )
@@ -172,11 +180,50 @@ function ENT:Update( MyTable )
 
 	pTexture:SetFarZ( self:GetTrueDistance() )
 
+	local r = math_Clamp( self:GetTrueDistance() / self:GetDistance(), .01, 1 )
+	pTexture:SetQuadraticAttenuation( 100 * r * r )
+
 	pTexture:Update()
+
+	local pSurround = MyTable.m_pSurround
+	if !pSurround then
+		pSurround = ProjectedTexture()
+		MyTable.m_pSurround = pSurround
+	end
+
+	pSurround:SetPos( self:GetPos() )
+	pSurround:SetAngles( self:GetAngles() )
+	pSurround:SetTexture "effects/flashlight/soft"
+	pSurround:SetShadowFilter( 0 )
+	pSurround:SetNearZ( math_max( tonumber( self:GetMinDistance() ), 10 ) )
+	pSurround:SetColor( self:GetLightColor():ToColor() )
+	if self:GetBrightness() > 512 then pSurround:SetBrightness( .04 * ( self:GetBrightness() / 512 ) ^ .01 )
+	else pSurround:SetBrightness( .04 ) end
+
+	local flHit = ( self:GetAmbientDistance() / self:GetDistance() ) ^ .1
+
+	pSurround:SetHorizontalFOV( math_Clamp( math.deg( 2 * math.atan( ( flHit * math.tan( math.rad( self:GetHorFOV() * .5 ) ) ) ) + flHit ) * 1.8, self:GetHorFOV(), 170 ) )
+	pSurround:SetVerticalFOV( math_Clamp( math.deg( 2 * math.atan( ( flHit * math.tan( math.rad( self:GetVerFOV() * .5 ) ) ) ) + flHit ) * 1.8, self:GetVerFOV(), 170 ) )
+
+	if self:GetShadows() then
+		pSurround:SetEnableShadows( true )
+	else
+		pSurround:SetEnableShadows( false )
+	end
+
+	pSurround:SetFarZ( self:GetAmbientDistance() )
+
+	local r = math_Clamp( self:GetTrueDistance() / self:GetDistance() * ( 1 / AMBIENT_SIZE ), .01, 1 ) ^ 2
+	pSurround:SetQuadraticAttenuation( 100 * r * r )
+
+	pSurround:Update()
 end
 
 function ENT:OnRemove()
 	local pTexture = CEntity_GetTable( self ).m_pProjectedTexture
+	if IsValid( pTexture ) then pTexture:Remove() end
+
+	local pTexture = CEntity_GetTable( self ).m_pSurround
 	if IsValid( pTexture ) then pTexture:Remove() end
 end
 
@@ -214,12 +261,12 @@ function ENT:Draw()
 	local flVisible = util.PixelVisible( v, 16, pixelvis_handle_t )
 	if !flVisible then return end
 	// Beam flare
-	flDistance = math.Clamp( flTrueDistance, 32, self:GetDistance() )
+	flDistance = math_Clamp( flTrueDistance, 32, self:GetDistance() )
 	local flSize = self:GetBrightness() * self:GetDistance() * .002 * flVisible
 	c.a = flAlpha * 255 * self:GetBrightness() * .05
 	render.DrawSprite( v + vForward, flSize, flSize, c )
 	// Directly exposed flare
-	flDistance = math.Clamp( flTrueDistance, 32, self:GetDistance() )
+	flDistance = math_Clamp( flTrueDistance, 32, self:GetDistance() )
 	local flSize = self:GetBrightness() * self:GetDistance() * .005 * flVisible
 	c.a = flViewDot ^ 25 * 255
 	render.DrawSprite( v + vForward, flSize, flSize, c )

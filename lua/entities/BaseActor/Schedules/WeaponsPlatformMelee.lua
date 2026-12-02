@@ -1,4 +1,4 @@
-local function fGetMeleeContinuousRate( MyTable )
+local function fGetMeleeContinuousRate( MyTable, bVisible )
 	local flAmount = MyTable.LAT_flAmount
 	local flJogFloor = MyTable.LAT_flManifoldFloor
 	local flCrit = MyTable:LAT_GetCritical()
@@ -7,7 +7,10 @@ local function fGetMeleeContinuousRate( MyTable )
 	if flAmount >= flCrit then return 999 end
 
 	local flRatio = ( flAmount - flJogFloor ) / ( flCrit - flJogFloor )
-	return .014 + .226 * ( flRatio ^ .95 )
+
+	if bVisible then return .022 + .24 * ( flRatio ^ .9 ) end
+
+	return .002 + .21 * ( flRatio ^ 2.2 )
 end
 
 local function fCalcMeleeVoid( MyTable )
@@ -43,15 +46,15 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 	local fGekkoChirpControllerCombat = MyTable.GekkoChirpControllerCombat
 	if fGekkoChirpControllerCombat then fGekkoChirpControllerCombat( self, MyTable ) end
 
-	if table.IsEmpty( MyTable.tEnemies ) then return true end
+	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local f
 	local fGetStompDamageRadius = MyTable.GetStompDamageRadius
@@ -75,7 +78,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 	MyTable.ManageFlankPath( self, pEnemyPath, pEnemy, pSchedule, MyTable )
 
 	MyTable.MoveAlongPath( self, pEnemyPath, ( CurTime() <= ( pSchedule.flSpeedUpAnimationsTime || 0 ) ) && ( MyTable.flTopSpeed * .5 ) || MyTable.flTopSpeed, _, SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ), nil, nil, nil, function()
-		if pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
+		if MyTable.HandleHeadJumpStill && pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
 			//	pEnemyPath:Invalidate()
 	
 			MyTable.HandleHeadJumpStill( self, MyTable, pEnemy, pSchedule, function()
@@ -91,7 +94,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 			return true
 		end
 	end, function()
-		if pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
+		if MyTable.HandleHeadJumpStill && pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
 			pEnemyPath:Invalidate()
 	
 			MyTable.HandleHeadJumpStill( self, MyTable, pEnemy, pSchedule, function()
@@ -184,6 +187,8 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 	end
 
 	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .18 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
+		pEnemyPath:Invalidate()
+
 		if MyTable.HandleHeadJump then
 			MyTable.HandleHeadJump( self, MyTable, pEnemy, pSchedule, function()
 				if math.random( 3 ) == 1 then
@@ -218,12 +223,14 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 		return
 	end
 
-	if MyTable.LAT_flAmount && math.random() <= fGetMeleeContinuousRate( MyTable ) * MyTable.m_flFrameTime then
+	local bVisible = self:Visible( pEnemy )
+
+	if MyTable.LAT_flAmount && math.random() <= fGetMeleeContinuousRate( MyTable, bVisible ) * MyTable.m_flFrameTime then
 		fMeleeExcrete( self, MyTable, pSchedule, pEnemy )
 		return
 	end
 
-	if !self:Visible( pEnemy ) then return end
+	if !bVisible then return end
 
 	if MyTable.Taunt && math.random() <= .05 * MyTable.m_flFrameTime then
 		MyTable.Taunt( self, pEnemy, MyTable )

@@ -68,7 +68,6 @@ function ENT:Think()
 		tProjectedTextures[ 3 ]:SetOrthographic( true, self:GetSizeFar(), self:GetSizeFar(), self:GetSizeFar(), self:GetSizeFar() )
 		tProjectedTextures[ 4 ]:SetOrthographic( true, self:GetSizeFurther(), self:GetSizeFurther(), self:GetSizeFurther(), self:GetSizeFurther() )
 
-		local flShadowFilter = math.Remap( math.Clamp( GetConVarNumber "r_flashlightdepthres", 1024, 4096 ), 1024, 4096, 1, 0 )
 		for i, pTexture in pairs( tProjectedTextures ) do
 			pTexture:SetColor( self:GetLightColor():ToColor() )
 			pTexture:SetBrightness( self:GetBrightness() )
@@ -81,7 +80,7 @@ function ENT:Think()
 			pTexture:SetQuadraticAttenuation( 0 )
 			pTexture:SetLinearAttenuation( 0 )
 			pTexture:SetConstantAttenuation( 1 )
-			pTexture:SetShadowFilter( flShadowFilter )
+			pTexture:SetShadowFilter( 1 )
 			pTexture:Update()
 		end
 	end

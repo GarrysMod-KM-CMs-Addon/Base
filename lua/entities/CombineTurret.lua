@@ -15,15 +15,7 @@ ENT.CATEGORIZE = {
 }
 
 sound.Add {
-	name = "Combine_Turret_HoldFire",
-	channel = CHAN_STATIC,
-	level = 150,
-	pitch = 100,
-	sound = "npc/turret_floor/active.wav"
-}
-
-sound.Add {
-	name = "Combine_Turret_Explode",
+	name = "CombineTurretDetonate",
 	channel = CHAN_AUTO,
 	level = 150,
 	pitch = 100,
@@ -36,7 +28,7 @@ list.Set( "NPC", "npc_turret_floor", {
 	Category = "Combine"
 } )
 
-if !SERVER then return end
+if CLIENT then return end
 
 ENT.bNightVision = true
 
@@ -62,9 +54,10 @@ function ENT:DoReloadGesture() return 1 end
 
 function ENT:RangeAttack()
 	if self.bHoldFire then return end
-	self:WeaponPrimaryAttack() // NOT WeaponPrimaryVolley!
+	self:WeaponPrimaryAttack() // NOT WeaponPrimaryVolley! // ETA: Use Volley when we get a schedule...
 end
 
+// TODO: Use a schedule here?
 function ENT:Behaviour()
 	local c = self:GetWeaponClipPrimary()
 	if c != -1 && c <= 0 then self:WeaponReload() return end
@@ -132,6 +125,6 @@ end
 
 function ENT:OnKilled( ... )
 	if BaseClass.OnKilled( self, ... ) then return end
-	CEntity_EmitSound( self, "Combine_Turret_Explode" )
+	CEntity_EmitSound( self, "CombineTurretDetonate" )
 	self:Remove()
 end

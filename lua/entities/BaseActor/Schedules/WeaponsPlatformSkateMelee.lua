@@ -1,8 +1,8 @@
 RegisterSchedule( "WeaponsPlatformSkateMelee", { Execute = function( self, pSchedule, MyTable )
-	if table.IsEmpty( MyTable.tEnemies ) then return true end
+	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 

@@ -72,7 +72,7 @@ local function LookAround( self, pSchedule, MyTable )
 	MyTable.vaAimTargetBody = pSchedule.aInitialFacing
 
 	while CurTime() <= flTime do
-		MyTable.Stand( self, MyTable )
+		MyTable.Stand( self )
 
 		if CurTime() > flNextLook then
 			local a = Angle( math.Rand( -20, 20 ), math.Rand( -70, 70 ) )
@@ -119,7 +119,7 @@ local function LookAround( self, pSchedule, MyTable )
 	local flTime = CurTime() + 1 + math.random() * math.random() * 8
 
 	while CurTime() <= flTime do
-		MyTable.Stand( self, MyTable )
+		MyTable.Stand( self )
 
 		if CurTime() > flNextLook then
 			local a = Angle( math.Rand( -20, 20 ), math.Rand( -70, 70 ) )
@@ -178,7 +178,6 @@ local function GoToDestination( self, pSchedule, MyTable )
 	end
 
 	local flStuckTime, vLastPos = 0, self:GetPos()
-	local bDoubleChecked, bTripleChecked
 
 	while flStuckTime <= 4 do
 		if MyTable.LAT_flAmount && math.random() <= fGetAlertContinuousRate( MyTable ) * MyTable.m_flFrameTime then
@@ -248,7 +247,7 @@ RegisterSchedule( "AlertFindDestination", { Execute = function( self, pSchedule,
 
 	local pDestination = pSchedule.pDestination
 	if !pDestination then
-		MyTable.Stand( self, MyTable )
+		MyTable.Stand( self )
 
 		if MyTable.LAT_flAmount && math.random() <= fGetAlertContinuousRate( MyTable ) * MyTable.m_flFrameTime then
 			fAlertExcrete( self, MyTable, pSchedule.vInvestigatePos )

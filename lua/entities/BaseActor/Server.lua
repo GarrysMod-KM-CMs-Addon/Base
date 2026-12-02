@@ -449,26 +449,32 @@ function ENT:Initialize()
 
 	self.m_vLastPos = self:GetPos()
 
-	self:AddCallback( "PhysicsCollide", function( self, Data )
-		local ent = Data.HitEntity
-		if !IsValid( ent ) then return end
-		local class = ent:GetClass()
-		local phys = Data.HitObject
-		if !ent:IsPlayerHolding() then
-			local d = math.floor( ( Data.TheirOldVelocity:Length() * Data.HitObject:GetMass() ) * .001 )
-			if d > 10 then
-				local dmg = DamageInfo()
-				if ent:IsVehicle() && IsValid( ent:GetDriver() ) then
-					dmg:SetAttacker( ent:GetDriver() )
-				elseif IsValid( ent:GetPhysicsAttacker() ) then
-					dmg:SetAttacker( ent:GetPhysicsAttacker() )
-				else dmg:SetAttacker( ent ) end
-				dmg:SetInflictor( ent )
-				dmg:SetDamage( d )
-				if ent:IsVehicle() then dmg:SetDamageType( DMG_VEHICLE )
-				else dmg:SetDamageType( DMG_CRUSH ) end
-				dmg:SetDamageForce( phys:GetVelocity() )
-				self:TakeDamageInfo( dmg )
+	self:AddCallback( "PhysicsCollide", function( self, pData )
+		local pEntity = pData.HitEntity
+
+		if !IsValid( pEntity ) then return end
+
+		local pPhysics = pData.HitObject
+		if !pEntity:IsPlayerHolding() then
+			local flDamage = math.floor( ( pData.TheirOldVelocity:Length() * pData.HitObject:GetMass() ) * .001 )
+			if flDamage > 10 then
+				local pDamage = DamageInfo()
+
+				if pEntity:IsVehicle() && IsValid( pEntity:GetDriver() ) then
+					pDamage:SetAttacker( pEntity:GetDriver() )
+				elseif IsValid( pEntity:GetPhysicsAttacker() ) then
+					pDamage:SetAttacker( pEntity:GetPhysicsAttacker() )
+				else pDamage:SetAttacker( pEntity ) end
+
+				pDamage:SetInflictor( pEntity )
+				pDamage:SetDamage( flDamage )
+
+				if pEntity:IsVehicle() then pDamage:SetDamageType( DMG_VEHICLE )
+				else pDamage:SetDamageType( DMG_CRUSH ) end
+
+				pDamage:SetDamageForce( pPhysics:GetVelocity() )
+
+				self:TakeDamageInfo( pDamage )
 			end
 		end
 	end )

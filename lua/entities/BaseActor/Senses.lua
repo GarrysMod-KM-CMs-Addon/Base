@@ -1,5 +1,3 @@
-// TODO: Actually read DEATH_bFallingDead and DEATH_bSeemsDead lmfao!
-
 local CEntity = FindMetaTable "Entity"
 local CEntity_GetTable = CEntity.GetTable
 local CEntity_GetPos = CEntity.GetPos
@@ -80,6 +78,14 @@ end
 ENT.tEnemies = {} // Entity (even invalid, will be filtered) -> true
 ENT.tBullseyes = {} // EntityUniqueIdentifier -> { BaseActorBullseye, Source Entity (Even invalid), Entity (even invalid) }
 
+function ENT:AlertGotAllEnemies( MyTable )
+	MyTable.PrepareAlert( self, MyTable )
+
+	MyTable.tAlertContext = { flEnemySeen = CurTime() }
+
+	MyTable.SetSchedule( self, "Alert", MyTable ).ALERT_PREPARED = true
+end
+
 local CEntity_Remove = CEntity.Remove
 function ENT:ReportPositionAsClear( vec, MyTable )
 	MyTable = MyTable || CEntity_GetTable( self )
@@ -99,13 +105,7 @@ function ENT:ReportPositionAsClear( vec, MyTable )
 		end
 	end
 
-	if table.IsEmpty( MyTable.tBullseyes ) then
-		MyTable.PrepareAlert( self, MyTable )
-
-		MyTable.tAlertContext = { flEnemySeen = CurTime() }
-
-		MyTable.SetSchedule( self, "Alert", MyTable ).ALERT_PREPARED = true
-	end
+	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) end
 end
 
 function ENT:UpdateEnemyMemory( pEnemy, vPos, aAngles ) self:SetupBullseye( pEnemy, vPos || pEnemy:GetPos(), aAngles || pEnemy:GetAngles() ) end
@@ -404,7 +404,8 @@ function ENT:Look( MyTable, bSystem )
 		if vEyePos:DistToSqr( CEntity_GetPos( ent ) + CEntity_OBBCenter( ent ) ) > flVisionDistSqr then continue end
 
 		local TheirTable = CEntity_GetTable( ent )
-		if !( bAlert && TheirTable.__ACTOR__ && MyTable.Disposition( self, ent ) == D_LI && ( TheirTable.EScheduleState || -1 ) < ACTOR_STATE_ALERT && !IsValid( TheirTable.Enemy ) ) then
+		if TheirTable.DEATH_bFallingDead || TheirTable.DEATH_bSeemsDead then continue
+		elseif !( bAlert && TheirTable.__ACTOR__ && MyTable.Disposition( self, ent ) == D_LI && ( TheirTable.EScheduleState || -1 ) < ACTOR_STATE_ALERT && !IsValid( TheirTable.Enemy ) ) then
 			if bNotClear || !TheirTable.__WEAPON__ || IsValid( CEntity_GetOwner( ent ) ) then
 				if TheirTable.__PROJECTILE__ ||
 				!TheirTable.__ACTOR_BULLSEYE__ &&
@@ -525,7 +526,8 @@ function ENT:Look( MyTable, bSystem )
 		if pEntity == self || vEyePos:DistToSqr( CEntity_GetPos( pEntity ) + CEntity_OBBCenter( pEntity ) ) > flVisionDistSqr then continue end
 
 		local TheirTable = CEntity_GetTable( pEntity )
-		if !( bAlert && TheirTable.__ACTOR__ && MyTable.Disposition( self, pEntity ) == D_LI && ( TheirTable.EScheduleState || -1 ) < ACTOR_STATE_ALERT && !IsValid( TheirTable.Enemy ) ) then
+		if TheirTable.DEATH_bFallingDead || TheirTable.DEATH_bSeemsDead then continue
+		elseif !( bAlert && TheirTable.__ACTOR__ && MyTable.Disposition( self, pEntity ) == D_LI && ( TheirTable.EScheduleState || -1 ) < ACTOR_STATE_ALERT && !IsValid( TheirTable.Enemy ) ) then
 			if bNotClear || !TheirTable.__WEAPON__ || IsValid( CEntity_GetOwner( pEntity ) ) then
 				if TheirTable.__PROJECTILE__ ||
 				!TheirTable.__ACTOR_BULLSEYE__ &&
@@ -590,7 +592,7 @@ function ENT:OnHeardSomething( Other, Data )
 	if MyTable.bCanStartle then MyTable.NoiseReflex( self, MyTable, d, Other, Data ) end
 	if d == D_LI then
 		local OtherTable = CEntity_GetTable( Other )
-		if !OtherTable.__ACTOR__ then return end
+		if !OtherTable.__ACTOR__ || OtherTable.DEATH_bFallingDead || OtherTable.DEATH_bSeemsDead then return end
 		if !OtherTable.bHoldFire then
 			MyTable.bHoldFire = nil
 			MyTable.flLastEnemy = math_max( MyTable.flLastEnemy, OtherTable.flLastEnemy )

@@ -11,7 +11,7 @@ RegisterSchedule( "TakeCover", { Execute = function( self, pSchedule, MyTable )
 	MyTable.WEAPON_STANCE = MyTable.Moving_WEAPON_STANCE
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 

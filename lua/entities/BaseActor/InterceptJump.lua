@@ -383,6 +383,8 @@ function ENT:IsInterceptJumpLegalInternal( pTarget, flMaxJumpHeight, flJumpDista
 end
 
 function ENT:InterceptJump( pTarget, flDesiredJumpHeight, flMaxJumpHeight )
+	if self.WarmupJump then self:WarmupJump( self ) end
+
 	if !self:IsOnGround() then return end
 
 	local pLocomotion = self.loco

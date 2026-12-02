@@ -49,7 +49,7 @@ function ENT:DLG_HoldFire()
 	end
 end
 
-ENT.Moving_WEAPON_STANCE = WEAPON_STANCE_DEFAULT
+ENT.Moving_WEAPON_STANCE = WEAPON_STANCE_SHOULDER
 
 PATH_STABILIZER = 1 / 3
 
@@ -227,7 +227,7 @@ include "TryLineOfSightAdvanceSearchIfHaventMovedForTooLong.lua"
 
 RegisterSchedule( "Cover", { Execute = function( self, pSchedule, MyTable )
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy, MyTable )
 

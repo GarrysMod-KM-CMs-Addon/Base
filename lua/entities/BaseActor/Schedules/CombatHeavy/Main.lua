@@ -6,7 +6,7 @@ RegisterSchedule( "CombatHeavy", { Execute = function( self, sched, MyTable )
 	local tEnemies = MyTable.tEnemies
 	if table_IsEmpty( tEnemies ) then return true end
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 	if MyTable.flCombatState < 0 then MyTable.SetSchedule( self, "Combat", MyTable ) return end
 	local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy, MyTable )
 	local pPath = MyTable.pEnemyPath

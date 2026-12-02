@@ -56,10 +56,10 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 	local fGekkoChirpControllerCombat = MyTable.GekkoChirpControllerCombat
 	if fGekkoChirpControllerCombat then fGekkoChirpControllerCombat( self, MyTable ) end
 
-	if table.IsEmpty( MyTable.tEnemies ) then return true end
+	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy = MyTable.Enemy
-	if !IsValid( pEnemy ) then return true end
+	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
@@ -118,8 +118,8 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 	MyTable.ManageFlankPath( self, pEnemyPath, pEnemy, pSchedule, MyTable )
 
-	MyTable.MoveAlongPath( self, pEnemyPath, MyTable.flFasterWalkSpeed || MyTable.flWalkSpeed, _, SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ), nil, nil, nil, function()
-		if pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
+	MyTable.MoveAlongPath( self, pEnemyPath, MyTable.flPurposeWalkSpeed || MyTable.flWalkSpeed, _, SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ), nil, nil, nil, function()
+		if MyTable.HandleHeadJumpStill && pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
 			//	pEnemyPath:Invalidate()
 
 			MyTable.HandleHeadJumpStill( self, MyTable, pEnemy, pSchedule, function()
@@ -135,7 +135,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 			return true
 		end
 	end, function()
-		if pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
+		if MyTable.HandleHeadJumpStill && pEnemyPath:IsValid() && MyTable.IsInterceptJumpLegalMedium( self, pEnemy, nil, true ) then
 			pEnemyPath:Invalidate()
 
 			MyTable.HandleHeadJumpStill( self, MyTable, pEnemy, pSchedule, function()
@@ -161,10 +161,12 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 	if !self:IsOnGround() || CurTime() <= ( pSchedule.flPerformingJump || 0 ) then return end
 
-	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .14 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
+	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .014 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
+		pEnemyPath:Invalidate()
+
 		if MyTable.HandleHeadJump then
 			MyTable.HandleHeadJump( self, MyTable, pEnemy, pSchedule, function()
-				if math.random( 2 ) == 1 then
+				if math.random( 3 ) == 1 then
 					MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
 					return true
 				end
@@ -181,7 +183,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 				local pSchedule = MyTable.SetSchedule( self, MyTable.sJumpOnTheirHeadSchedule, MyTable )
 				pSchedule.aLook = vIntercept:Angle()
 				pSchedule.fOnComplete = function()
-					if math.random( 2 ) == 1 then
+					if math.random( 3 ) == 1 then
 						MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
 						return true
 					end
@@ -218,18 +220,26 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 	if pHead then
 		pHead.SetAimTarget( self, pEnemy:GetPos() + pEnemy:OBBCenter() )
 	
-		pHead.SetStiffness( self, pHead.GetNormalStiffness( self ) * 100 )
-		pHead.SetDamping( self, pHead.GetNormalDamping( self ) * 20 )
-	
 		local pMachineGun = MyTable.pActiveWeaponTemplates.MachineGun
 	
 		local flDelay = math.Clamp( pMachineGun.Damage() / flEnemyHealth, 0, 1 )
 
 		local vPos, dDir = pMachineGun.BarrelVector( self ), pMachineGun.BarrelDirection( self )
 
+		if !pSchedule.bFullFire then pSchedule.bFullFire = math.random( 4 ) == 1 end
+
 		if !pSchedule.bWallFire then pSchedule.bWallFire = math.random( 2 ) == 1 end
 
-		if pSchedule.bWallFire && flDelay > 60 / 550 then
+		if pSchedule.bFullFire then
+			MyTable.flWeaponPrimaryVolleyTimeMin = 0
+			MyTable.flWeaponPrimaryVolleyTimeMax = 6
+
+			MyTable.flWeaponPrimaryVolleyBreakMin = 0
+			MyTable.flWeaponPrimaryVolleyBreakMax = 1
+
+			MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMin = 0
+			MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMax = 0
+		elseif pSchedule.bWallFire && flDelay > 60 / 550 then
 			MyTable.flWeaponPrimaryVolleyTimeMin = 0
 			MyTable.flWeaponPrimaryVolleyTimeMax = 6
 
@@ -263,11 +273,11 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 				local f = MyTable.flChargeSpeed * MyTable.flChargeTimeMin * .4
 
-				if flDistance <= f && math.random() <= MyTable.m_flFrameTime * .065 then
+				if flDistance <= f && math.random() <= MyTable.m_flFrameTime * .014 then
 					local pCharge = MyTable.SetSchedule( self, MyTable.sChargeSchedule, MyTable )
 					pCharge.fOnComplete = function()
 						if math.random( 3 ) == 1 then
-							MyTable.SetSchedule( self, "WeaponsPlatformStrut", MyTable )
+							MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
 							return true
 						end
 
@@ -282,7 +292,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 			if MyTable.LAT_flAmount && math.random() <= fGetStrutContinuousRate( MyTable ) * MyTable.m_flFrameTime then
 				fStrutExcrete( self, MyTable, pSchedule, pEnemy )
 				return
-			elseif math.random() <= .05 * MyTable.m_flFrameTime then
+			elseif math.random() <= .02 * MyTable.m_flFrameTime then
 				MyTable.Taunt( self, pEnemy, MyTable )
 				pSchedule.flMeleeTimer = 4 + math.random() * 4
 				return

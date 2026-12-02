@@ -197,7 +197,9 @@ end
 function ENT:PostJumpInternal() end
 
 // Tries to jump to vTarget
-function ENT:Jump( vTarget, bJumpGap, MyTable )
+function ENT:Jump( vTarget, bJumpGap )
+	if self.WarmupJump then self:WarmupJump( self ) end
+
 	local vStart = self:GetPos()
 
 	local vDirection = vTarget - vStart
@@ -325,7 +327,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 		local flVerticality = vNextGoalPos[ 3 ] - self:GetPos()[ 3 ]
 
 		if pGoal.type == 2 || pGoal.type == 3 || flVerticality >= self.loco:GetStepHeight() && flVerticality > vNextGoalPos:Distance2D( self:GetPos() ) then
-			self.flJumpedTime = CurTime() + math.random() * 2
+			self.flJumpedTime = CurTime() + math.random()
 
 			if fJump && fJump( self, vNextGoalPos ) then return end
 
@@ -367,7 +369,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 			if b then
 				local iRand = math.random( 3 )
 				if iRand == 1 then
-					self.flDirectAvoidTime = CurTime() + math.random() * math.random() * 2
+					self.flDirectAvoidTime = CurTime() + math.random() * math.random()
 				else
 					self:Jump( pNextGoal.pos )
 					pPath:Update( self )
@@ -375,7 +377,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 				return
 			else
 				if math.random( 2 ) == 1 then
-					self.flDirectAvoidTime = CurTime() + math.random() * math.random() * 2
+					self.flDirectAvoidTime = CurTime() + math.random() * math.random()
 					return
 				end
 			end
