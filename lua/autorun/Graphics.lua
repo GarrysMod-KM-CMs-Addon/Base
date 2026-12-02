@@ -828,8 +828,8 @@ hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfa
 			local bAiming = !ply:GetNW2Bool "CTRL_bSprinting" && ply:KeyDown( IN_ZOOM )
 			local bWalking = ply:GetVelocity():Length() > ply:GetSlowWalkSpeed() * .9
 			local vTarget = Vector(
-				( ply:OBBMaxs()[ 1 ] / HULL_HUMAN_MAXS[ 1 ] ) * -8 * ( bAiming && 2.5 || 5 ),
-				( cThirdPersonShoulder:GetBool() && ply:OBBMaxs()[ 2 ] || -ply:OBBMaxs()[ 2 ] ) / HULL_HUMAN_MAXS[ 2 ] * 8 * ( bAiming && 2 || 3 ) * ( ( bAiming && bWalking ) && 1.3 || 1 ),
+				( ply:OBBMaxs()[ 1 ] / HULL_HUMAN_MAXS[ 1 ] ) * -8 * ( bAiming && 2.5 || 7 ),
+				( cThirdPersonShoulder:GetBool() && ply:OBBMaxs()[ 2 ] || -ply:OBBMaxs()[ 2 ] ) / HULL_HUMAN_MAXS[ 2 ] * 8 * ( bAiming && 2 || 3 ) * ( ( bAiming && bWalking ) && 1.3 || ( bAiming && 1 || .8 ) ),
 				ply:OBBMaxs()[ 3 ] / HULL_HUMAN_MAXS[ 3 ] * 66 * ( ply:Crouching() && ( bWalking && .2 || -.1 ) || ( bAiming && -.02 || -.004 ) ) )
 			local bInCover = ply:GetNW2Bool "CTRL_bInCover" || ply:GetNW2Bool "CTRL_bGunUsesCoverStance"
 			if bInCover || PEEK != COVER_PEEK_NONE then
