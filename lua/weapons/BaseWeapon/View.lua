@@ -767,8 +767,7 @@ function SWEP:CalcViewModelView( _, pos, ang )
 	local MyTable = CEntity_GetTable( self )
 	local ply = LocalPlayer()
 
-	local flViewModelFoV = MyTable.flViewModelFoV
-	MyTable.ViewModelFOV = deg( atan( tan( rad( flViewModelFoV / 2 ) ) * tan( rad( ply:GetInfoNum( "fov_desired", 75 ) / 2 ) ) / tan( rad( MyTable.flFoV * .5 ) ) ) * 2.22 )
+	MyTable.ViewModelFOV = MyTable.flViewModelFoV * ( ply:GetInfoNum( "fov_desired", 75 ) / MyTable.flFoV )
 
 	vBezier, vBezierAngle = Vector(), Vector()
 	vTargetRatherQuick, vTargetRatherQuickAngle = Vector(), Vector()
