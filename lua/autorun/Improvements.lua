@@ -206,7 +206,7 @@ TRAVERSES_WATER = 1
 TRAVERSES_GROUND = 2
 TRAVERSES_AIR = 4
 
-UNIVERSAL_FOV = 55
+UNIVERSAL_FOV = 45
 
 local RealTime = RealTime
 local FrameTime = FrameTime
