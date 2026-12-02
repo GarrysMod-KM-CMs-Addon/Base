@@ -1,7 +1,3 @@
-HULL_HUMAN_MINS, HULL_HUMAN_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 66 )
-HULL_HUMAN_DUCK_MINS, HULL_HUMAN_DUCK_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 40 )
-HULL_HUMAN_DUCK_HIT_MINS, HULL_HUMAN_DUCK_HIT_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 48 )
-
 DMG_RAYLEIGH = DMG_CLUB + DMG_SONIC + DMG_BLAST
 
 if CLIENT then
@@ -156,12 +152,18 @@ BIOLOGICAL_ONLY_DAMAGE_TYPES = {
 	[ DMG_RADIATION ] = true,
 	[ DMG_DROWN ] = true,
 	[ DMG_DROWNRECOVER ] = true
-	// No DMG_ACID, as armor takes damage from acid over time!
+	// No DMG_ACID, as armor does take damage from acid over time!
 }
 
 FRICTION_NORMAL = 4
 ACCELERATION_NORMAL = 5
 GRAVITY_NORMAL = 1200
+
+HULL_HUMAN_MINS, HULL_HUMAN_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 66 )
+HULL_HUMAN_DUCK_MINS, HULL_HUMAN_DUCK_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 40 )
+HULL_HUMAN_DUCK_HIT_MINS, HULL_HUMAN_DUCK_HIT_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 48 )
+
+HUMAN_AIM_SPEED = 7
 
 HUMAN_SPRINT_SPEED = 285
 HUMAN_JOG_SPEED = 180
@@ -169,12 +171,13 @@ HUMAN_WALK_SPEED = 70
 
 HUMAN_JUMP_HEIGHT = 56
 
+RunConsoleCommand( "sv_maxspeed", "999999" )
+RunConsoleCommand( "sv_maxvelocity", "999999" )
+
 // Weapon statuses and other complicated bullshit
 
 // At the hip facing leftwards (rifles) or at the hand (pistols)
-WEAPON_STANCE_PASSIVE = -1
-// Shotguns are at the hip, rifles are shouldered
-WEAPON_STANCE_DEFAULT = 0
+WEAPON_STANCE_PASSIVE = 0
 // Aiming down sights
 WEAPON_STANCE_AIMING = 1
 // EVERYTHING but pistols/revolvers/etc at the hip
@@ -203,7 +206,7 @@ TRAVERSES_WATER = 1
 TRAVERSES_GROUND = 2
 TRAVERSES_AIR = 4
 
-UNIVERSAL_FOV = 65
+UNIVERSAL_FOV = 55
 
 local RealTime = RealTime
 local FrameTime = FrameTime

@@ -1,12 +1,12 @@
 __SCHEDULE__ = __SCHEDULE__ || {}
 local __SCHEDULE__ = __SCHEDULE__
 
-function RegisterSchedule( sName, tData ) __SCHEDULE__[ sName ] = tData end
+function RegisterSchedule( sName, pData ) __SCHEDULE__[ sName ] = pData end
 
 __INTERACTION__ = __INTERACTION__ || {}
 local __INTERACTION__ = __INTERACTION__
 
-function RegisterInteraction( sName, tData ) __INTERACTION__[ sName ] = tData end
+function RegisterInteraction( sName, pData ) __INTERACTION__[ sName ] = pData end
 
 __ALARMS__ = __ALARMS__ || {}
 __ALARMS_ACTIVE__ = __ALARMS_ACTIVE__ || {}
@@ -133,4 +133,90 @@ function ACTOR_STOP_CONTROL_INVALID( pPlayer )
 	pPlayer:SetMoveType( MOVETYPE_WALK )
 	pPlayer:SetCollisionGroup( COLLISION_GROUP_PLAYER )
 	pPlayer:SetNoDraw()
+end
+
+local function CalcParallaxAimAngle( vBonePos, vTargetPos, vOffset )
+	local vToTarget = vTargetPos - vBonePos
+	local flDist = vToTarget:Length()
+	local aBase = vToTarget:Angle()
+
+	local flEffDist = math.max( flDist - vOffset[ 1 ], 1 )
+
+	local flYawCorr = math.deg( math.asin( math.Clamp( vOffset[ 2 ] / flEffDist, -.99, .99 ) ) )
+	local flPitchCorr = math.deg( math.asin( math.Clamp( vOffset[ 3 ] / flEffDist, -.99, .99 ) ) )
+
+	aBase[ 1 ] = aBase[ 1 ] + flPitchCorr
+	aBase[ 2 ] = aBase[ 2 ] + flYawCorr
+
+	return aBase
+end
+
+function RotateBone( self, flFrameTime, pData, MyTable )
+	local iBoneID = self:LookupBone( pData.sBone )
+	local aBoneAngles = MyTable[ pData.sAngles ]
+	if !iBoneID || !aBoneAngles then return end
+
+	local vPos, aAngles = self:GetBonePosition( iBoneID )
+
+	local aShoot = aAngles:Up():Angle()
+	if pData.fPostShootAngles then pData.fPostShootAngles( self, aShoot ) end
+
+	local vDelta = Vector()
+	local vaTarget = MyTable[ pData.sTarget ]
+	local flDontTurnTime = MyTable[ pData.sDontTurnTime ] || 0
+	local flPitchClamp = pData.flPitchClamp || 50
+
+	if isvector( vaTarget ) then
+		local vOffset = pData.vOffset || vector_origin
+		vaTarget = CalcParallaxAimAngle( vPos, vaTarget, vOffset )
+
+		local flPitch = math.AngleDifference( aShoot[ 1 ], aBoneAngles[ 1 ] )
+		if CurTime() <= flDontTurnTime then
+			vaTarget[ 1 ] = flPitch
+			vaTarget[ 2 ] = self:GetAngles()[ 2 ]
+		else
+			local flDiff = math.AngleDifference( vaTarget[ 1 ], flPitch )
+			if flDiff < -flPitchClamp then vaTarget[ 1 ] = flPitch - flPitchClamp
+			elseif flDiff > flPitchClamp then vaTarget[ 1 ] = flPitch + flPitchClamp end
+		end
+
+		vDelta[ 1 ] = math.AngleDifference( vaTarget[ 1 ], aShoot[ 1 ] )
+		vDelta[ 2 ] = math.AngleDifference( vaTarget[ 2 ], aShoot[ 2 ] )
+	elseif isangle( vaTarget ) then
+		local flPitch = math.AngleDifference( aShoot[ 1 ], aBoneAngles[ 1 ] )
+		if CurTime() <= flDontTurnTime then
+			vaTarget[ 1 ] = flPitch
+			vaTarget[ 2 ] = self:GetAngles()[ 2 ]
+		else
+			local flDiff = math.AngleDifference( vaTarget[ 1 ], flPitch )
+			if flDiff < -flPitchClamp then vaTarget[ 1 ] = flPitch - flPitchClamp
+			elseif flDiff > flPitchClamp then vaTarget[ 1 ] = flPitch + flPitchClamp end
+		end
+
+		vDelta[ 1 ] = math.AngleDifference( vaTarget[ 1 ], aShoot[ 1 ] )
+		vDelta[ 2 ] = math.AngleDifference( vaTarget[ 2 ], aShoot[ 2 ] )
+	else
+		if CurTime() <= flDontTurnTime then
+			local flPitch = math.AngleDifference( aShoot[ 1 ], aBoneAngles[ 1 ] )
+			vDelta[ 1 ] = math.AngleDifference( flPitch, aShoot[ 1 ] )
+			vDelta[ 2 ] = math.AngleDifference( self:GetAngles()[ 2 ], aShoot[ 2 ] )
+		end
+
+		// vDelta is left zero - we must slow down (by vaAimTargetBody polling rules)
+		//	local aAngles = self:GetAngles()
+		//	vDelta[ 1 ] = math.AngleDifference( aAngles[ 1 ], aShoot[ 1 ] )
+		//	vDelta[ 2 ] = math.AngleDifference( aAngles[ 2 ], aShoot[ 2 ] )
+	end
+
+	local vVelocity = MyTable[ pData.sVelocity ]
+	vVelocity:Add( vDelta * ( MyTable[ pData.sOverrideStiffness ] || MyTable[ pData.sStiffness ] ) * flFrameTime )
+	vVelocity:Mul( math.exp( -( MyTable[ pData.sOverrideDamping ] || MyTable[ pData.sDamping ] ) * flFrameTime ) )
+
+	MyTable[ pData.sOverrideStiffness ] = nil
+	MyTable[ pData.sOverrideDamping ] = nil
+
+	aBoneAngles[ 1 ] = aBoneAngles[ 1 ] + vVelocity[ 1 ] * flFrameTime
+	aBoneAngles[ 2 ] = aBoneAngles[ 2 ] + vVelocity[ 2 ] * flFrameTime
+
+	self:ManipulateBoneAngles( iBoneID, Angle( aBoneAngles[ 2 ], 0, aBoneAngles[ 1 ] ) )
 end

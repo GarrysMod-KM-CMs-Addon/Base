@@ -15,7 +15,7 @@ local ParticleEmitter = ParticleEmitter
 
 local MASK_SOLID = MASK_SOLID
 
-local render_GetLightColor = render.GetLightColor
+local render_GetLightColor = render.GetLightColor // TODO: Somehow use render.ComputeLighting
 
 local Lerp = Lerp
 

@@ -1,4 +1,4 @@
-DEFINE_BASECLASS "BaseProjectileWeapon"
+DEFINE_BASECLASS "BaseProjectileWeapon_DEPRECATED"
 
 SWEP.Category = "Rocket Propelled Grenades"
 SWEP.PrintName = "#weapon_rpg"

@@ -208,7 +208,7 @@ function SWEP:CalcView( ply, pos, ang )
 				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 2 * flMult
 				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 2 * flMult
 
-				vTargetAngle:Add( Vector( math_sin( flBreathe ) * 1.5, math_cos( flBreathe * .5 ) * 2, math_sin( flBreathe * .5 ) ) * flMult )
+				vTargetAngle:Add( Vector( math_sin( flBreathe ), math_cos( flBreathe * .5 ), math_sin( flBreathe * .5 ) ) * flMult )
 
 				f = f * ( 1 - MyTable.flAimMultiplier ) * 1 / 3
 				vTarget:Add( Vector( 0, -math_sin( flBreatheFast * .5 ) * 2 / 3, ( math_abs( math_cos( flBreatheFast * .5 ) ) - .5 ) ) * f )
@@ -312,11 +312,11 @@ function SWEP:CalcView( ply, pos, ang )
 
 	flRecoilCameraShakeLerped = Lerp( FRILerpRate( 4 / flDelay, flFrameTime ), flRecoilCameraShakeLerped, flRecoilCameraShake )
 
-	ang[ 3 ] = ang[ 3 ] + math_sin( RealTime() * ( 2 * math.pi ) / flDelay ) * flRecoilCameraShakeLerped * MyTable.flRecoil ^ .5
+	ang[ 3 ] = ang[ 3 ] + math_sin( RealTime() * ( 2 * math.pi ) / flDelay ) * flRecoilCameraShakeLerped * MyTable.flRecoil ^ .5 * 2
 
 	MyTable.flRecoilCameraShake = Lerp( FRILerpRate( .5 / flDelay, flFrameTime ), flRecoilCameraShake, 0 )
 
-	local flMultiplierShake = 1 + math.abs( math_sin( RealTime() * ( 2 * math.pi ) / flDelay ) ) * .06 * flRecoilCameraShakeLerped * MyTable.flRecoil ^ .5
+	local flMultiplierShake = 1 + math.abs( math_sin( RealTime() * ( 2 * math.pi ) / flDelay ) ) * .06 * flRecoilCameraShakeLerped * MyTable.flRecoil ^ .5 * 2
 
 	local v = MyTable.flCustomZoomFoV
 	if v then
@@ -337,7 +337,6 @@ function SWEP:CalcView( ply, pos, ang )
 end
 
 SWEP.flViewModelSprint = 0
-SWEP.flAimSpeed = 7
 
 local COVER_BLINDFIRE_LEFT_POSE = Vector( 0, -7, 2 )
 local COVER_BLINDFIRE_LEFT_POSE_ANGLE = Vector( 0, 0, -30 )
@@ -404,12 +403,12 @@ local COVER_RIGHT_ALT_ANGLE = Vector( 50, 15, -40 )
 
 local math_max = math.max
 
-local flAimingRecoilBack, flAimingRecoilBackLerped = 0, 0
-local flAimingRecoilPitchTurn, flAimingRecoilPitchTurnLerped = 0, 0
-local flAimingRecoilYawTurn, flAimingRecoilYawTurnLerped = 0, 0
-
-local flHipRecoilBack, flHipRecoilBackLerped = 0, 0
-
+//	local flAimingRecoilBack, flAimingRecoilBackLerped = 0, 0
+//	local flAimingRecoilPitchTurn, flAimingRecoilPitchTurnLerped = 0, 0
+//	local flAimingRecoilYawTurn, flAimingRecoilYawTurnLerped = 0, 0
+//	
+//	local flHipRecoilBack, flHipRecoilBackLerped = 0, 0
+//	
 local flHipRecoilRollTurn, flHipRecoilRollTurnLerped = 0, 0
 
 local flHipRecoilPitchTurn, flHipRecoilPitchTurnLerped = 0, 0
@@ -420,9 +419,11 @@ local flAimingRecoilPistolJump, flAimingRecoilPistolJumpLerped = 0, 0
 
 include "Springs.lua"
 
+local pRecoilKickSpring = CreateImportantSpring( 40, 1 )
 local pRecoilVectorSpring = CreateImportantSpring( 40, 1 )
 local pRecoilAngleSpring = CreateImportantSpring( 80, 1 )
 
+local vRecoilKickTarget = Vector()
 local vRecoilVectorTarget = Vector()
 local aRecoilAngleTarget = Angle()
 local flRecoilResetSpeed = 1
@@ -431,7 +432,8 @@ local flRecoilResetSpeed = 1
 local tApplyRecoil = {
 	[ WPN_RIFLE ] = function( MyTable, flFrameTime, flAimMultiplier, ply, pos, ang )
 		for _, tAnimation in ipairs( MyTable.tShootAnimations ) do
-			vRecoilVectorTarget[ 1 ] = Rand( -.5, -1 )
+			vRecoilKickTarget[ 1 ] = -Rand( .5, 1 ) ^ .5
+
 			vRecoilVectorTarget[ 2 ] = Rand( -1, 1 )
 			vRecoilVectorTarget[ 3 ] = Rand( -1, 1 )
 
@@ -442,34 +444,48 @@ local tApplyRecoil = {
 			flRecoilResetSpeed = -1
 		end
 
+		MyTable.tShootAnimations = {}
+
 		flRecoilResetSpeed = Lerp( FRILerpRate( 1 / MyTable.Primary_flDelay, flFrameTime ), flRecoilResetSpeed, 5 )
 
 		vRecoilVectorTarget[ 1 ] = math_Approach( vRecoilVectorTarget[ 1 ], 0, flRecoilResetSpeed * flFrameTime )
 		vRecoilVectorTarget[ 2 ] = math_Approach( vRecoilVectorTarget[ 2 ], 0, flRecoilResetSpeed * flFrameTime )
 		vRecoilVectorTarget[ 3 ] = math_Approach( vRecoilVectorTarget[ 3 ], 0, flRecoilResetSpeed * flFrameTime )
 
-		pRecoilVectorSpring.SetStiffness( Lerp( flAimMultiplier, 320, 240 ) )
-		pRecoilVectorSpring.SetDamping( Lerp( flAimMultiplier, 1.5, 1 ) )
+		pRecoilVectorSpring.SetStiffness( Lerp( flAimMultiplier, 120, 80 ) )
+		pRecoilVectorSpring.SetDamping( Lerp( flAimMultiplier, 1.2, 1.25 ) )
 		pRecoilVectorSpring.SetTarget( vRecoilVectorTarget[ 1 ], vRecoilVectorTarget[ 2 ], vRecoilVectorTarget[ 3 ] )
 		pRecoilVectorSpring.Decay( flFrameTime )
+
+		vRecoilKickTarget[ 1 ] = math_Approach( vRecoilKickTarget[ 1 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * flFrameTime )
+		vRecoilKickTarget[ 2 ] = math_Approach( vRecoilKickTarget[ 2 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * flFrameTime )
+		vRecoilKickTarget[ 3 ] = math_Approach( vRecoilKickTarget[ 3 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * flFrameTime )
+
+		pRecoilKickSpring.SetStiffness( Lerp( flAimMultiplier, 240, 120 ) )
+		pRecoilKickSpring.SetDamping( Lerp( flAimMultiplier, 2, 1.5 ) )
+		pRecoilKickSpring.SetTarget( vRecoilKickTarget[ 1 ], vRecoilKickTarget[ 2 ], vRecoilKickTarget[ 3 ] )
+		pRecoilKickSpring.Decay( flFrameTime )
 
 		aRecoilAngleTarget[ 1 ] = math.ApproachAngle( aRecoilAngleTarget[ 1 ], 0, flRecoilResetSpeed * flFrameTime )
 		aRecoilAngleTarget[ 2 ] = math.ApproachAngle( aRecoilAngleTarget[ 2 ], 0, flRecoilResetSpeed * flFrameTime )
 		aRecoilAngleTarget[ 3 ] = math.ApproachAngle( aRecoilAngleTarget[ 3 ], 0, flRecoilResetSpeed * flFrameTime )
 
-		pRecoilAngleSpring.SetStiffness( Lerp( flAimMultiplier, 320, 240 ) )
-		pRecoilAngleSpring.SetDamping( Lerp( flAimMultiplier, 1.5, 1 ) )
+		pRecoilAngleSpring.SetStiffness( Lerp( flAimMultiplier, 120, 80 ) )
+		pRecoilAngleSpring.SetDamping( Lerp( flAimMultiplier, .85, 1.25 ) )
 		pRecoilAngleSpring.SetTarget( aRecoilAngleTarget[ 1 ], aRecoilAngleTarget[ 2 ], aRecoilAngleTarget[ 3 ] )
 		pRecoilAngleSpring.Decay( flFrameTime )
-		
-		MyTable.tShootAnimations = {}
 
 		local vAdd = Vector( pRecoilVectorSpring.Unpack() )
-
-		vAdd[ 1 ] = vAdd[ 1 ] * Lerp( flAimMultiplier, 1, 2 )
+		vAdd[ 1 ] = vAdd[ 1 ]
 		vAdd[ 2 ] = vAdd[ 2 ] * Lerp( flAimMultiplier, .1, .35 )
 		vAdd[ 3 ] = vAdd[ 3 ] * Lerp( flAimMultiplier, .1, .35 )
+		vAdd:Rotate( ang )
+		pos:Add( vAdd )
 
+		vAdd = Vector( pRecoilKickSpring.Unpack() )
+		vAdd[ 1 ] = vAdd[ 1 ] * Lerp( flAimMultiplier, 3 * ( MyTable.flAimShoot || 4 ), 7 * ( MyTable.flAimShoot || 4 ) )
+		vAdd[ 2 ] = vAdd[ 2 ] * Lerp( flAimMultiplier, .1, .35 )
+		vAdd[ 3 ] = vAdd[ 3 ] * Lerp( flAimMultiplier, .1, .35 )
 		vAdd:Rotate( ang )
 
 		pos:Add( vAdd )
@@ -752,8 +768,7 @@ function SWEP:CalcViewModelView( _, pos, ang )
 	local ply = LocalPlayer()
 
 	local flViewModelFoV = MyTable.flViewModelFoV
-	MyTable.ViewModelFOV = deg( atan( tan( rad( flViewModelFoV / 2 ) ) * tan( rad( ply:GetInfoNum( "fov_desired", 75 ) / 2 ) ) / tan( rad( MyTable.flFoV * .5 ) ) ) * 2.22 ) * (
-	1 - math.abs( math_sin( RealTime() * ( 2 * math.pi ) / math_Clamp( MyTable.Primary_flDelay, MIN_SHAKE_DELAY, MAX_SHAKE_DELAY ) * .5 ) ) * .2 * flRecoilCameraShakeLerped )
+	MyTable.ViewModelFOV = deg( atan( tan( rad( flViewModelFoV / 2 ) ) * tan( rad( ply:GetInfoNum( "fov_desired", 75 ) / 2 ) ) / tan( rad( MyTable.flFoV * .5 ) ) ) * 2.22 )
 
 	vBezier, vBezierAngle = Vector(), Vector()
 	vTargetRatherQuick, vTargetRatherQuickAngle = Vector(), Vector()
@@ -958,9 +973,9 @@ function SWEP:CalcViewModelView( _, pos, ang )
 
 	local flMultiplier = MyTable.flAimMultiplier
 	if bZoom then
-		flMultiplier = math_max( 0, MyTable.flAimMultiplier - MyTable.flAimSpeed * flMultiplier ^ .8 * flFrameTime )
+		flMultiplier = math_max( 0, MyTable.flAimMultiplier - ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * flMultiplier ^ .8 * flFrameTime )
 	else
-		flMultiplier = min( 1, MyTable.flAimMultiplier + MyTable.flAimSpeed * ( 1 - flMultiplier ) ^ .8 * flFrameTime )
+		flMultiplier = min( 1, MyTable.flAimMultiplier + ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * ( 1 - flMultiplier ) ^ .8 * flFrameTime )
 	end
 
 	MyTable.flAimMultiplier = flMultiplier

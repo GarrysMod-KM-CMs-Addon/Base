@@ -58,7 +58,10 @@ hook.Add( "Tick", "Director", function()
 		local vEyePos = ply:EyePos()
 		local aAim = ply:EyeAngles()
 		local dAim = aAim:Forward()
-		if IsValid( pFlashlight ) then pFlashlight:SetPos( vEyePos + dAim * 32 ) end
+		if IsValid( pFlashlight ) then
+			pFlashlight:SetPos( vEyePos + dAim * 32 )
+			pFlashlight:SetAngles( aAim )
+		end
 
 		local vShoot = ply:GetShootPos()
 		local trShoot = util_TraceLine {

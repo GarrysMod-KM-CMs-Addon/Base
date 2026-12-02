@@ -1,4 +1,4 @@
-DEFINE_BASECLASS "BaseBulletWeapon"
+DEFINE_BASECLASS "BaseBulletWeapon_DEPRECATED"
 
 SWEP.Category = "Shotguns"
 SWEP.PrintName = "#BenelliM4Super90"

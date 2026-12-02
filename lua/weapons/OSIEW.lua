@@ -1,7 +1,7 @@
 // Viewmodel and worldmodel from here: https://steamcommunity.com/sharedfiles/filedetails/?id=3401113154
 // Inspired by StrawWagen's Hunter's Glee, but no code taken from there
 
-DEFINE_BASECLASS "BaseBulletWeapon"
+DEFINE_BASECLASS "BaseBulletWeapon_DEPRECATED"
 
 SWEP.Category = "General-Purpose Machine Guns"
 SWEP.PrintName = "#OSIEW"

@@ -83,6 +83,7 @@ net.Broadcast()
 */
 
 RunConsoleCommand( "mp_show_voice_icons", "0" )
+RunConsoleCommand( "cl_drawownshadow", "1" )
 
 local DynamicLight = DynamicLight
 local net_ReadFloat = net.ReadFloat
@@ -102,8 +103,7 @@ local math_Remap = math.Remap
 local math_Approach = math.Approach
 local math_max = math.max
 local math_abs = math.abs
-local render_GetLightColor = render.GetLightColor
-local render_ComputeDynamicLighting = render.ComputeDynamicLighting
+local render_ComputeLighting = render.ComputeLighting
 local FrameTime = FrameTime
 local Lerp = Lerp
 local render_SetMaterial = render.SetMaterial
@@ -281,13 +281,13 @@ local CVector_Div = CVector.Div
 
 local CAngle_Forward = FindMetaTable( "Angle" ).Forward
 
-local pLocalPlayer
+local pLocalPlayer, pViewEntity
 
 local trRequestAnalyze = {
 	endpos = vTemp,
 	mask = MASK_VISIBLE_AND_NPCS,
 	filter = function( pEntity )
-		if pEntity == pLocalPlayer || pEntity.__PROJECTILE__ then return false end
+		if pEntity == pLocalPlayer || pEntity == pViewEntity || pEntity.__PROJECTILE__ then return false end
 		return true
 	end
 }
@@ -297,62 +297,72 @@ local pairs = pairs
 g_pCurrentScreenspaceEffectsModifyColor = g_pCurrentScreenspaceEffectsModifyColor || {}
 local g_pCurrentScreenspaceEffectsModifyColor = g_pCurrentScreenspaceEffectsModifyColor
 
+local render_SetShadowColor = render.SetShadowColor
+local render_SetShadowsDisabled = render.SetShadowsDisabled
+local render_SetShadowDistance = render.SetShadowDistance
+
+local function SendLuminosity()
+	DynamicHighDynamicRangeCheck() // Do this here for optimization reasons
+	
+	flNextSendLuminosity = RealTime() + math_Rand( .1, .5 )
+
+	net_Start( "UpdateLuminosity", true )
+
+	local iPasses = 0
+
+	CVector_Set( vColor, vector_origin )
+
+	local vPos, aEye = pLocalPlayer:GetPos(), pLocalPlayer:EyeAngles()
+
+	vPos:Add( pLocalPlayer:OBBCenter() )
+
+	trRequestAnalyze.start = vPos
+
+	local flLen = pLocalPlayer:BoundingRadius() * 1.5
+	for flPitch = 0, 360, 33.75 do
+		for flYaw = 0, 360, 33.75 do
+			iPasses = iPasses + 1
+
+			aEye[ 1 ] = aEye[ 1 ] + flPitch
+			aEye[ 2 ] = aEye[ 2 ] + flYaw
+
+			local vForward = CAngle_Forward( aEye )
+			CVector_Mul( vForward, flLen )
+			CVector_Set( vTemp, vPos )
+			CVector_Add( vTemp, vForward )
+
+			local tr = util_TraceLine( trRequestAnalyze )
+
+			local vLight = render_ComputeLighting( tr.HitPos, tr.HitNormal )
+			CVector_Mul( vLight, 1.5 )
+			CVector_Add( vColor, vLight )
+
+			aEye[ 1 ] = aEye[ 1 ] - flPitch
+			aEye[ 2 ] = aEye[ 2 ] - flYaw
+		end
+	end
+
+	CVector_Div( vColor, iPasses )
+
+	net_WriteColor( vColor:ToColor(), false )
+	net_SendToServer()
+end
+
 local flLastTickCall = RealTime()
 hook.Add( "Tick", "Graphics", function()
 	pLocalPlayer = LocalPlayer()
 	if !IsValid( pLocalPlayer ) then return end
 
-	if RealTime() > flNextSendLuminosity then
-		DynamicHighDynamicRangeCheck() // Do this here for optimization reasons
-	
-		flNextSendLuminosity = RealTime() + math_Rand( .1, .5 )
-	
-		net_Start( "UpdateLuminosity", true )
+	pViewEntity = GetViewEntity()
 
-		local iPasses = 0
-
-		CVector_Set( vColor, vector_origin )
-
-		local vPos, aEye = pLocalPlayer:GetPos(), pLocalPlayer:EyeAngles()
-
-		vPos:Add( pLocalPlayer:OBBCenter() )
-
-		trRequestAnalyze.start = vPos
-
-		local flLen = pLocalPlayer:BoundingRadius() * 1.5
-		for flPitch = 0, 360, 33.75 do
-			for flYaw = 0, 360, 33.75 do
-				iPasses = iPasses + 1
-
-				aEye[ 1 ] = aEye[ 1 ] + flPitch
-				aEye[ 2 ] = aEye[ 2 ] + flYaw
-
-				local vForward = CAngle_Forward( aEye )
-				CVector_Mul( vForward, flLen )
-				CVector_Set( vTemp, vPos )
-				CVector_Add( vTemp, vForward )
-
-				local tr = util_TraceLine( trRequestAnalyze )
-
-				local vHitPos = tr.HitPos
-				local vLight = render_GetLightColor( vHitPos )
-				CVector_Add( vLight, render_ComputeDynamicLighting( vHitPos, tr.HitNormal ) )
-				CVector_Mul( vLight, 1.5 )
-				CVector_Add( vColor, vLight )
-
-				aEye[ 1 ] = aEye[ 1 ] - flPitch
-				aEye[ 2 ] = aEye[ 2 ] - flYaw
-			end
-		end
-
-		CVector_Div( vColor, iPasses )
-
-		net_WriteColor( vColor:ToColor(), false )
-		net_SendToServer()
-	end
+	if RealTime() > flNextSendLuminosity then SendLuminosity() end
 	
 	local flFrameTime = RealTime() - flLastTickCall
 	if flFrameTime < .05 then return end // This will be ran 20 FPS MAX
+
+	render_SetShadowColor( 0, 0, 0 )
+	render_SetShadowsDisabled( false )
+	render_SetShadowDistance( 3584 )
 
 	flLastTickCall = RealTime()
 
@@ -389,9 +399,7 @@ hook.Add( "Tick", "Graphics", function()
 
 			local tr = util_TraceLine( trRequestAnalyze )
 
-			local vHitPos = tr.HitPos
-			local vLight = render_GetLightColor( vHitPos )
-			CVector_Add( vLight, render_ComputeDynamicLighting( vHitPos, tr.HitNormal ) )
+			local vLight = render_ComputeLighting( tr.HitPos, -tr.HitNormal )
 
 			// Leaving this here in case anyone needs it
 			// Do not uncomment this unless testing, as it produces a comical load lol

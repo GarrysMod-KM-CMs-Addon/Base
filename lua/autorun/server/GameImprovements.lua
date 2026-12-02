@@ -272,9 +272,6 @@ hook.Add( "PlayerDeathSilent", "GameImprovements", function( ply )
 end )
 hook.Add( "PlayerDeathSound", "GameImprovements", function() return true end )
 
-hook.Add( "OnNPCKilled", "GameImprovements", function( ent, at )
-end )
-
 hook.Add( "PlayerSwitchFlashlight", "GameImprovements", function( ply )
 	if !ply:Alive() then if IsValid( ply.GAME_pFlashlight ) then ply:EmitSound "FlashlightOff" ply.GAME_pFlashlight:Remove() end return end
 
@@ -285,10 +282,10 @@ hook.Add( "PlayerSwitchFlashlight", "GameImprovements", function( ply )
 		pFlashlight:SetOwner( ply )
 		pFlashlight:SetParent( ply )
 		pFlashlight:SetKeyValue( "lightfov", "30" )
-		pFlashlight:SetKeyValue( "lightcolor", "255 255 255 2048" )
+		pFlashlight:SetKeyValue( "lightcolor", "255 255 255 3072" )
 		pFlashlight:SetKeyValue( "NearZ", "1" )
-		pFlashlight:SetKeyValue( "FarZ", "2048" )
-		pFlashlight:Input( "SpotlightTexture", nil, nil, "effects/flashlight/soft" )
+		pFlashlight:SetKeyValue( "FarZ", "3072" )
+		pFlashlight:Input( "SpotlightTexture", nil, nil, "effects/flashlight001" )
 		pFlashlight:Spawn()
 		ply:EmitSound "FlashlightOn"
 		ply.GAME_pFlashlight = pFlashlight
@@ -457,7 +454,7 @@ hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data, COM
 		Data.Damage = Data.Damage * .1
 	end
 
-	local flMuzzleFlashTime = math_Clamp( ( pShooter.Primary_flDelay || .1 ) * ( 1 + ( 1 - random() * random() ) * 4 ), 0, .6 )
+	local flMuzzleFlashTime = math_Clamp( ( pShooter.Primary_flDelay || .1 ) * ( .5 + ( 1 - random() * random() ) ), 0, .6 )
 	local flForce = max( Data.Force, 1 )
 	Data.Callback = function( atk, tr, dmg )
 		DispatchRangeAttack( atk, tr.StartPos, tr.HitPos, flDamage )
@@ -484,7 +481,7 @@ hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data, COM
 
 		local bEffects = tCallbackResult.effects
 		if !bTracer || !bEffects then return { damage = false, effects = bEffects } end
-	
+
 		local fOnBulletImpact = pTarget.OnBulletImpact
 		if fOnBulletImpact then fOnBulletImpact( pTarget, dDamage ) end
 
@@ -829,7 +826,9 @@ function GameImprovements_StartCommand( ply, cmd )
 	BloodlossStuff( ply, cmd )
 
 	ply:SetLadderClimbSpeed( ply:IsSprinting() && ply:GetRunSpeed() || ply:IsWalking() && ply:GetSlowWalkSpeed() || ply:GetWalkSpeed() )
-	
+
+	if ply:Crouching() && !cmd:KeyDown( IN_SPEED ) then cmd:AddKey( IN_WALK ) end
+
 	local bGround = CEntity_IsOnGround( ply )
 	if CEntity_WaterLevel( ply ) >= 1 then
 		if CEntity_WaterLevel( ply ) >= 3 then
@@ -1502,6 +1501,30 @@ NOT_A_VOICELINE[ "npc/zombie/moan_loop4.wav" ] = true
 util.AddNetworkString "CaptionSound"
 util.AddNetworkString "GiveMeMahTerrorBlur"
 
+SOUND_JOBS = SOUND_JOBS || {}
+
+function SOUND_JOBS.WeaponRecord( pEntity, pData )
+	pEntity.SOUND_flLastPitch = pData.Pitch
+end
+
+function SOUND_JOBS.WeaponRecordReverb( pEntity, pData )
+	pEntity.SOUND_flLastLevel = pData.SoundLevel
+end
+
+function SOUND_JOBS.WeaponAuto( pEntity, pData )
+	pData.Pitch = pEntity.SOUND_flLastPitch
+	pEntity.SOUND_flLastPitch = nil
+end
+
+function SOUND_JOBS.WeaponReverb( pEntity, pData )
+	pData.SoundLevel = pEntity.SOUND_flLastLevel
+end
+
+function SOUND_JOBS.WeaponReverbFree( pEntity, pData )
+	pData.SoundLevel = pEntity.SOUND_flLastLevel
+	pEntity.SOUND_flLastLevel = nil
+end
+
 hook.Add( "EntityEmitSound", "GameImprovements", function( Data, COMP )
 	if COMP then
 		if COMP.KM_CMs_Addon then return
@@ -1511,6 +1534,18 @@ hook.Add( "EntityEmitSound", "GameImprovements", function( Data, COMP )
 	hook.Run( "EntityEmitSound", Data, { KM_CMs_Addon = true } )
 
 	local pEntity = Data.Entity
+
+	for _, s in ipairs( pEntity.SOUND_JOBS || {} ) do SOUND_JOBS[ s ]( pEntity, Data ) end
+
+	pEntity.SOUND_JOBS = nil
+
+	local flSet = pEntity.SOUND_SET_flVolume
+	if flSet then
+		Data.Volume = flSet
+
+		pEntity.SOUND_SET_flVolume = nil
+	end
+
 	local pOwner = GetOwner( pEntity )
 
 	local bUnableToPinpointLocation = pEntity.SOUND_CONTEXT_bUnableToPinpointLocation

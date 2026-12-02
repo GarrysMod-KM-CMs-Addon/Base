@@ -1,4 +1,4 @@
-DEFINE_BASECLASS "BaseBulletWeapon"
+DEFINE_BASECLASS "BaseBulletWeapon_DEPRECATED"
 
 SWEP.Category = "Shotguns"
 SWEP.PrintName = "#weapon_shotgun"

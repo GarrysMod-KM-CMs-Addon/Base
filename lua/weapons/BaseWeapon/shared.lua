@@ -33,9 +33,11 @@ SWEP.flReloadTime = 0
 SWEP.flDrawTime = 0
 SWEP.flLastShot = 0
 
+SWEP.flWeaponHealth = 200
+
 function SWEP:Initialize()
-	self:SetHealth( 200 )
-	if SERVER then self:SetMaxHealth( 200 ) end
+	self:SetHealth( self.flWeaponHealth )
+	if SERVER then self:SetMaxHealth( self.flWeaponHealth ) end
 end
 
 local NOT_SPRINTING_OVERRIDES = {
@@ -144,7 +146,7 @@ function SWEP:TranslateActivity( EIntendedActivity )
 			end
 
 		elseif pOwner.__ACTOR__ then
-			local WEAPON_STANCE = pOwner:GetNW2Int( "WEAPON_STANCE", WEAPON_STANCE_DEFAULT )
+			local WEAPON_STANCE = pOwner:GetNW2Int( "WEAPON_STANCE", WEAPON_STANCE_SHOULDER )
 			if WEAPON_STANCE == WEAPON_STANCE_PASSIVE then
 				if EIntendedActivity == ACT_MP_WALK then
 					return PISTOL_REVOLVER_ETC[ self:GetHoldType() ] && ACT_HL2MP_WALK || ACT_HL2MP_WALK_PASSIVE
@@ -172,7 +174,7 @@ function SWEP:TranslateActivity( EIntendedActivity )
 					self:SetWeaponHoldType( sHoldType )
 					return EActivity
 				end
-			elseif WEAPON_STANCE == WEAPON_STANCE_DEFAULT || WEAPON_STANCE == WEAPON_STANCE_SHOULDER then
+			elseif WEAPON_STANCE == WEAPON_STANCE_SHOULDER then
 				local sHoldType = self:GetHoldType()
 				if !PISTOL_REVOLVER_ETC[ sHoldType ] && sHoldType != "SMG" then
 					self:SetWeaponHoldType "AR2"
@@ -295,7 +297,7 @@ function SWEP:AllowsAutoSwitchTo() return false end
 
 sound.Add {
 	name = "BaseWeaponEmpty",
-	sound = "WeaponEmpty.wav",
+	sound = "Weapon/Empty/Generic.wav",
 	channel = CHAN_ITEM,
 	pitch = { 90, 110 },
 	level = 60
