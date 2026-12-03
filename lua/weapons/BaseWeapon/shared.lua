@@ -98,7 +98,45 @@ function SWEP:TranslateActivity( EIntendedActivity )
 
 		if self:GetHoldType() == "Normal" || self:GetHoldType() == "Melee" then return EActivity end
 
-		if pOwner:IsPlayer() then
+		if pOwner.__ACTOR__ then
+			local WEAPON_STANCE = pOwner:GetNW2Int( "WEAPON_STANCE", WEAPON_STANCE_SHOULDER )
+			if WEAPON_STANCE == WEAPON_STANCE_PASSIVE then
+				if EIntendedActivity == ACT_MP_WALK then
+					return PISTOL_REVOLVER_ETC[ self:GetHoldType() ] && ACT_HL2MP_WALK || ACT_HL2MP_WALK_PASSIVE
+				elseif EIntendedActivity == ACT_MP_RUN then
+					return PISTOL_REVOLVER_ETC[ self:GetHoldType() ] && ACT_HL2MP_RUN || ACT_HL2MP_RUN_PASSIVE
+				elseif EIntendedActivity == ACT_MP_STAND_IDLE then
+					return PISTOL_REVOLVER_ETC[ self:GetHoldType() ] && ACT_HL2MP_IDLE || ACT_HL2MP_IDLE_PASSIVE
+				elseif EIntendedActivity == ACT_MP_CROUCH_IDLE then
+					return ACT_HL2MP_IDLE_CROUCH
+				elseif EIntendedActivity == ACT_MP_CROUCHWALK then
+					return ACT_HL2MP_WALK_CROUCH
+				end
+			elseif WEAPON_STANCE == WEAPON_STANCE_AIMING then
+				if self:GetHoldType() == "Shotgun" then
+					self:SetWeaponHoldType "AR2"
+					EActivity = BaseClass.TranslateActivity( self, EIntendedActivity )
+					self:SetWeaponHoldType "Shotgun"
+					return EActivity
+				end
+			elseif WEAPON_STANCE == WEAPON_STANCE_HIP then
+				local sHoldType = self:GetHoldType()
+				if !PISTOL_REVOLVER_ETC[ sHoldType ] then
+					self:SetWeaponHoldType "Shotgun"
+					EActivity = BaseClass.TranslateActivity( self, EIntendedActivity )
+					self:SetWeaponHoldType( sHoldType )
+					return EActivity
+				end
+			elseif WEAPON_STANCE == WEAPON_STANCE_SHOULDER then
+				local sHoldType = self:GetHoldType()
+				if !PISTOL_REVOLVER_ETC[ sHoldType ] && sHoldType != "SMG" then
+					self:SetWeaponHoldType "AR2"
+					EActivity = BaseClass.TranslateActivity( self, EIntendedActivity )
+					self:SetWeaponHoldType( sHoldType )
+					return EActivity
+				end
+			end
+		elseif pOwner:IsPlayer() then
 			if !pOwner:IsOnGround() && pOwner:WaterLevel() > 0 then
 				if pOwner:KeyDown( IN_ZOOM ) || CurTime() <= self.flLastShot + 1 then
 					local sHoldType = self:GetHoldType()
@@ -143,45 +181,6 @@ function SWEP:TranslateActivity( EIntendedActivity )
 				EActivity = BaseClass.TranslateActivity( self, EIntendedActivity )
 				self:SetWeaponHoldType "Shotgun"
 				return EActivity
-			end
-
-		elseif pOwner.__ACTOR__ then
-			local WEAPON_STANCE = pOwner:GetNW2Int( "WEAPON_STANCE", WEAPON_STANCE_SHOULDER )
-			if WEAPON_STANCE == WEAPON_STANCE_PASSIVE then
-				if EIntendedActivity == ACT_MP_WALK then
-					return PISTOL_REVOLVER_ETC[ self:GetHoldType() ] && ACT_HL2MP_WALK || ACT_HL2MP_WALK_PASSIVE
-				elseif EIntendedActivity == ACT_MP_RUN then
-					return PISTOL_REVOLVER_ETC[ self:GetHoldType() ] && ACT_HL2MP_RUN || ACT_HL2MP_RUN_PASSIVE
-				elseif EIntendedActivity == ACT_MP_STAND_IDLE then
-					return PISTOL_REVOLVER_ETC[ self:GetHoldType() ] && ACT_HL2MP_IDLE || ACT_HL2MP_IDLE_PASSIVE
-				elseif EIntendedActivity == ACT_MP_CROUCH_IDLE then
-					return ACT_HL2MP_IDLE_CROUCH
-				elseif EIntendedActivity == ACT_MP_CROUCHWALK then
-					return ACT_HL2MP_WALK_CROUCH
-				end
-			elseif WEAPON_STANCE == WEAPON_STANCE_AIMING then
-				if self:GetHoldType() == "Shotgun" then
-					self:SetWeaponHoldType "AR2"
-					EActivity = BaseClass.TranslateActivity( self, EIntendedActivity )
-					self:SetWeaponHoldType "Shotgun"
-					return EActivity
-				end
-			elseif WEAPON_STANCE == WEAPON_STANCE_HIP then
-				local sHoldType = self:GetHoldType()
-				if !PISTOL_REVOLVER_ETC[ sHoldType ] then
-					self:SetWeaponHoldType "Shotgun"
-					EActivity = BaseClass.TranslateActivity( self, EIntendedActivity )
-					self:SetWeaponHoldType( sHoldType )
-					return EActivity
-				end
-			elseif WEAPON_STANCE == WEAPON_STANCE_SHOULDER then
-				local sHoldType = self:GetHoldType()
-				if !PISTOL_REVOLVER_ETC[ sHoldType ] && sHoldType != "SMG" then
-					self:SetWeaponHoldType "AR2"
-					EActivity = BaseClass.TranslateActivity( self, EIntendedActivity )
-					self:SetWeaponHoldType( sHoldType )
-					return EActivity
-				end
 			end
 		end
 		local v = NOT_SPRINTING_OVERRIDES[ EActivity ]
