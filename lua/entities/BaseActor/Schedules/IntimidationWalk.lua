@@ -28,7 +28,8 @@ end
 
 local function fTauntOrExcrete( self, MyTable, pEnemy )
 	if MyTable.LAT_flAmount && math.random() < fGetExcreteChance( MyTable ) then
-		MyTable.TauntExcrete( self, fCalcNeuralVoid( MyTable ), MyTable )
+		MyTable.TauntExcrete( self, fCalcNeuralVoid( MyTable ), MyTable,
+		function() if IsValid( pEnemy ) then MyTable.vaAimTargetPose = pEnemy:GetPos() + pEnemy:OBBCenter() end end )
 		MyTable.SetSchedule( self, math.random( 3 ) == 1 && "WeaponsPlatformMelee" || "WeaponsPlatformStrut", MyTable )
 		return true
 	end
@@ -74,7 +75,7 @@ RegisterSchedule( "IntimidationWalk", { Execute = function( self, pSchedule, MyT
 		MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
 	end
 
-	if fTauntOrExcrete( self, MyTable ) then return end
+	if fTauntOrExcrete( self, MyTable, pEnemy ) then return end
 
 	if self:GetForward():Dot( ( pEnemy:GetPos() + pEnemy:OBBCenter() - self:GetPos() ):GetNormalized() ) < .8 then
 		MyTable.SetSchedule( self, "IntimidationWalkDramaticTurn", MyTable )
@@ -158,7 +159,7 @@ RegisterSchedule( "IntimidationWalkDramaticTurn", { Execute = function( self, pS
 	end
 
 	if pSchedule.flLeaveTime <= 0 then
-		if fTauntOrExcrete( self, MyTable ) then return end
+		if fTauntOrExcrete( self, MyTable, pEnemy ) then return end
 
 		local i = math.random( 3 )
 		if i == 1 then
@@ -225,7 +226,7 @@ RegisterSchedule( "IntimidationWalkInternal", { Execute = function( self, pSched
 	end
 
 	if pSchedule.flLeaveTime <= 0 then
-		if fTauntOrExcrete( self, MyTable ) then return end
+		if fTauntOrExcrete( self, MyTable, pEnemy ) then return end
 
 		if math.random( 2 ) == 1 then
 			MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )

@@ -711,3 +711,11 @@ end
 function ENT:Crouching() return self:GetCrouchTarget() <= .5 end
 function ENT:SetCrouchTarget( flTarget ) end
 function ENT:GetCrouchTarget() return 1 end
+
+ENT.GAME_bPassesAsNPC = true
+
+if !CEntity._PreActorIsNPC then
+	CEntity._PreActorIsNPC = CEntity.IsNPC
+
+	CEntity.IsNPC = function( pEntity ) return pEntity.GAME_bPassesAsNPC || pEntity:_PreActorIsNPC() end
+end

@@ -74,7 +74,12 @@ function ENT:Initialize()
 	if self:PhysicsInitShadow( false, false ) then self:GetPhysicsObject():SetMass( 85 ) end
 end
 
-function ENT:TranslateActivity( n ) return hook.Run( "TranslateActivity", self, n ) end
+function ENT:TranslateActivity( n )
+	self.GAME_bPassesAsNPC = nil
+	local EActivity = hook.Run( "TranslateActivity", self, n )
+	self.GAME_bPassesAsNPC = true
+	return EActivity
+end
 
 ENT.flJumpHeight = HUMAN_JUMP_HEIGHT
 

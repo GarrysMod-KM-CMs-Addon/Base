@@ -36,13 +36,18 @@ function ENT:GetNPCClass() return self.iClass || self.m_iDefaultClass end
 function ENT:Classify() return self.iClass || self.m_iDefaultClass end
 // Setters also exist for a reason. Use them too.
 function ENT:SetNPCClass( iClass )
+	iClass = iClass || CLASS_NONE
+
+	self:SetNW2String( "tif_faction", "BaseActor" .. tostring( iClass ) )
+
 	self.iClass = iClass
+
 	local iPreviousClass = self:GetNPCClass()
 	if iPreviousClass != CLASS_NONE then
 		local t = __ACTOR_TABLE_BY_CLASS__[ iPreviousClass ]
 		if t then t[ self ] = nil end
 	end
-	iClass = iClass || CLASS_NONE
+
 	if iClass != CLASS_NONE then
 		local t = __ACTOR_TABLE_BY_CLASS__[ iClass ]
 		if t then t[ self ] = true
@@ -74,19 +79,31 @@ local D_NU = D_NU
 local D_HT = D_HT
 // Never used
 //	local D_FR = D_FR
-function ENT:Disposition( ent )
-	if ent == self then return D_LI end
-	if !IsValid( ent ) || ent.__ALARM__ || ent.__PROJECTILE__ then return D_NU end
-	if ent.__ACTOR_BULLSEYE__ then return ent.Owner == self && D_HT || D_NU end
-	if ent:IsWeapon() && IsValid( ent:GetOwner() ) && ent:GetOwner() != ent then return self:Disposition( ent:GetOwner() ) end
-	if !ent.Classify || ent:IsPlayer() && ai_ignoreplayers:GetInt() == 1 then return D_NU end
-	local v = self.tSpecialRelationships[ ent ]
-	if v then return v end
-	if ent.Classify then
-		if self:GetNPCClass() == CLASS_NONE then return D_HT end
-		return ent:Classify() == self:Classify() && D_LI || D_HT
+function ENT:Disposition( pEntity )
+	if pEntity == self then return D_LI end
+
+	if !IsValid( pEntity ) || pEntity.__ALARM__ || pEntity.__PROJECTILE__ then return D_NU end
+
+	if pEntity.__ACTOR_BULLSEYE__ then return pEntity.Owner == self && D_HT || D_NU end
+
+	if pEntity:IsPlayer() && ai_ignoreplayers:GetInt() == 1 then return D_NU end
+
+	if pEntity:IsWeapon() && IsValid( pEntity:GetOwner() ) && pEntity:GetOwner() != pEntity then return self:Disposition( pEntity:GetOwner() ) end
+
+	local fClassify = pEntity.Classify || pEntity.GetNPCClass
+
+	if !fClassify then
+		if pEntity:IsFlagSet( FL_OBJECT ) then return D_HT end
+
+		return D_NU
 	end
-	return D_NU
+
+	local v = self.tSpecialRelationships[ pEntity ]
+	if v then return v end
+
+	if self:GetNPCClass() == CLASS_NONE then return D_HT end
+
+	return fClassify( pEntity ) == self:Classify() && D_LI || D_HT
 end
 
 function ENT:GetRelationship( ent ) return self:Disposition( ent ) end
