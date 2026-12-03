@@ -26,8 +26,8 @@ SWEP.EXPLOSION_flDamage = 16
 
 SWEP.__FLASHBANG__ = true
 SWEP.FLASHBANG_flRadius = 600
-SWEP.FLASHBANG_flBlindTime = 5
-SWEP.FLASHBANG_flBlindFadeTime = 10
+SWEP.FLASHBANG_flBlindTime = 3
+SWEP.FLASHBANG_flBlindFadeTime = 5
 
 SWEP.GRENADE_flMinimumTime = 2.2
 SWEP.GRENADE_flMaximumTime = 2.4
