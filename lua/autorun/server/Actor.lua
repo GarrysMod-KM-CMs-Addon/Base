@@ -218,5 +218,9 @@ function RotateBone( self, flFrameTime, pData, MyTable )
 	aBoneAngles[ 1 ] = aBoneAngles[ 1 ] + vVelocity[ 1 ] * flFrameTime
 	aBoneAngles[ 2 ] = aBoneAngles[ 2 ] + vVelocity[ 2 ] * flFrameTime
 
-	self:ManipulateBoneAngles( iBoneID, Angle( aBoneAngles[ 2 ], 0, aBoneAngles[ 1 ] ) )
+	local aSet = Angle()
+	aSet[ pData.PitchAxis ] = aBoneAngles[ 1 ]
+	aSet[ pData.YawAxis ] = aBoneAngles[ 2 ]
+
+	self:ManipulateBoneAngles( iBoneID, aSet )
 end
