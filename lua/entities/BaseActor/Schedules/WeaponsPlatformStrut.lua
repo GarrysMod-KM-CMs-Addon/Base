@@ -77,7 +77,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 	end
 
 	if MyTable.bSkater then
-		MyTable.SetSchedule( self, "WeaponsPlatformSkateMelee", MyTable )
+		MyTable.SetSchedule( self, "SkatePlatformMelee", MyTable )
 		return
 	end
 

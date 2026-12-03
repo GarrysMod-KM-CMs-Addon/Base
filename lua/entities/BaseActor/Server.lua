@@ -17,6 +17,23 @@ include "Sentence.lua"
 include "Skill.lua"
 include "Defense.lua"
 
+function ENT:RangeAttack()
+	if self.bHoldFire then return end
+
+	self:WeaponPrimaryVolley()
+
+	self.flWeaponPrimaryVolleyTimeMin = 0
+	self.flWeaponPrimaryVolleyTimeMax = 3
+
+	self.flWeaponPrimaryVolleyBreakMin = 0
+	self.flWeaponPrimaryVolleyBreakMax = 1
+
+	self.flWeaponPrimaryVolleyNonAutomaticDelayMin = 0
+	self.flWeaponPrimaryVolleyNonAutomaticDelayMax = .4
+
+	return true
+end
+
 ENT.pActiveBodyTemplates = {}
 ENT.pActiveWeaponTemplates = {}
 

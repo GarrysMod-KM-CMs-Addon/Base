@@ -39,7 +39,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 	MyTable.flDontDoIntimidationWalkTime = CurTime() + 1
 
 	if MyTable.bSkater then
-		MyTable.SetSchedule( self, "WeaponsPlatformSkateMelee", MyTable )
+		MyTable.SetSchedule( self, "SkatePlatformMelee", MyTable )
 		return
 	end
 

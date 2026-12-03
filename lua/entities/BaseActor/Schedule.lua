@@ -109,22 +109,17 @@ end
 ------ Include Default Schedules ------
 
 include "Schedules/Vehicle/Base.lua"
-include "Schedules/CombatHeavy/Main.lua"
 
 include "Schedules/Idle.lua"
-include "Schedules/Cover.lua"
-include "Schedules/Peek.lua"
-include "Schedules/TakeCover.lua"
-include "Schedules/TakeCoverMove.lua"
 include "Schedules/PullAlarm.lua"
 include "Schedules/Startle.lua"
 include "Schedules/PickUpGun.lua"
-include "Schedules/FreeMovement.lua"
 include "Schedules/Alert.lua"
 include "Schedules/IntimidationWalk.lua"
+include "Schedules/CombatHeavy.lua"
 include "Schedules/WeaponsPlatformMelee.lua"
 include "Schedules/WeaponsPlatformStrut.lua"
-include "Schedules/WeaponsPlatformSkate.lua"
-include "Schedules/WeaponsPlatformSkateMelee.lua"
+include "Schedules/SkatePlatform.lua"
+include "Schedules/SkatePlatformMelee.lua"
 
 RegisterSchedule( "Death", { Execute = function() end } )

@@ -38,14 +38,6 @@ local function fIdleExcrete( self, MyTable )
 	end )
 end
 
-local function fIdleExcrete( self, MyTable )
-	local flVoidAmount = fCalcIdleVoid( MyTable )
-
-	MyTable.TauntExcrete( self, flVoidAmount, MyTable, function()
-		MyTable.vaAimTargetPose = nil
-	end )
-end
-
 RegisterSchedule( "Idle", { Execute = function( self, pSchedule, MyTable )
 	if !table.IsEmpty( MyTable.tEnemies ) then return false end
 
