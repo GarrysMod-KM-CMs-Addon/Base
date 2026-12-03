@@ -22,3 +22,5 @@ end
 ENT.flDefaultJumpHeight = HUMAN_JUMP_HEIGHT
 function ENT:GetJumpPower() return ( 2 * self:GetMyGravity() * self.flDefaultJumpHeight ) ^ .5 end
 function ENT:SetJumpPower() end
+
+function ENT:GlideGetVehicle() end
