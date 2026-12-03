@@ -111,6 +111,11 @@ hook.Add( "Tick", "Director", function()
 		CEntity_SetNW2Float( ply, "GAME_flOxygenLimit", PlyTable.GAME_flOxygenLimit || 60 )
 
 		if ply:Alive() then
+			if ply:GetNW2Entity "GAME_pControlling" then
+				CEntity_SetNW2Float( ply, "GAME_flBlood", 1 )
+				CEntity_SetNW2Float( ply, "GAME_flBleeding", 0 )
+			end
+
 			local o = CEntity_GetNW2Float( ply, "GAME_flOxygen", CEntity_GetNW2Float( ply, "GAME_flOxygenLimit", -1 ) )
 			if o == 0 then
 				ply:SetHealth( 0 )
@@ -147,7 +152,7 @@ hook.Add( "Tick", "Director", function()
 			ply:SetNW2Float( "GAME_flBlood", flBlood )
 			o = o - FrameTime()
 			ply:SetNW2Float( "GAME_flOxygen", math_Clamp(
-				o + ( ( !ply:GetNW2Bool "GAME_bControlling" && ply:WaterLevel() >= 3 ) && 0 || (
+				o + ( ( !ply:GetNW2Bool "GAME_bControlling" && ply:WaterLevel() >= 3 ) && CEntity_GetNW2Float( ply, "GAME_flOxygenRegeneration", 2 ) || (
 					( 1 / ( 1 + math_exp( -18 * ( flBlood - .55 ) ) ) ) * // Blood regeneration formula
 					( 1 + CEntity_GetNW2Float( ply, "GAME_flOxygenRegeneration", 2 ) )
 				) * FrameTime() ),
