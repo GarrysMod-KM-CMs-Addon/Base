@@ -41,8 +41,6 @@ end
 local function fStrutExcrete( self, MyTable, pSchedule, pEnemy )
 	local flVoidAmount = fCalcStrutVoid( MyTable )
 
-	pSchedule.flMeleeTimer = 4 + math.random() * 4
-
 	MyTable.TauntExcrete( self, flVoidAmount, MyTable, function()
 		if IsValid( pEnemy ) then MyTable.vaAimTargetPose = pEnemy:GetPos() + pEnemy:OBBCenter() end
 	end )
@@ -52,6 +50,7 @@ end
 
 RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule, MyTable )
 	MyTable.flDontDoIntimidationWalkTime = CurTime() + 1
+	MyTable.sDontDoIntimidationWalkTime = "WeaponsPlatformStrut"
 
 	local fGekkoChirpControllerCombat = MyTable.GekkoChirpControllerCombat
 	if fGekkoChirpControllerCombat then fGekkoChirpControllerCombat( self, MyTable ) end
@@ -106,6 +105,12 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 	end
 
 	if MyTable.HandleDefense( self, MyTable ) != DEF_SAFE then
+		MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
+		return
+	end
+
+	// Really low chance to just go "ah fuck it"
+	if math.random() <= .03 * MyTable.m_flFrameTime then
 		MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
 		return
 	end
@@ -173,6 +178,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 				MyTable.SetSchedule( self, pSchedule, MyTable )
 				MyTable.flDontDoIntimidationWalkTime = CurTime() + 1
+				MyTable.sDontDoIntimidationWalkTime = "WeaponsPlatformStrut"
 				return true
 			end )
 		else
@@ -190,27 +196,12 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 					MyTable.SetSchedule( self, pSchedule, MyTable )
 					MyTable.flDontDoIntimidationWalkTime = CurTime() + 1
+					MyTable.sDontDoIntimidationWalkTime = "WeaponsPlatformStrut"
 					return true
 				end
 			end
 		end
 
-		return
-	end
-
-	if !pSchedule.flMeleeTimer then
-		if !self:Visible( pEnemy ) then
-			MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
-			return
-		end
-
-		pSchedule.flMeleeTimer = 4 + math.random() * 4
-	end
-
-	pSchedule.flMeleeTimer = pSchedule.flMeleeTimer - MyTable.m_flFrameTime
-
-	if pSchedule.flMeleeTimer <= 0 then
-		MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
 		return
 	end
 
@@ -283,6 +274,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 						MyTable.SetSchedule( self, pSchedule, MyTable )
 						MyTable.flDontDoIntimidationWalkTime = CurTime() + 1
+						MyTable.sDontDoIntimidationWalkTime = "WeaponsPlatformStrut"
 						return true
 					end
 					pCharge.fOnInterrupt = pCharge.fOnComplete
@@ -294,11 +286,8 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 				return
 			elseif math.random() <= .02 * MyTable.m_flFrameTime then
 				MyTable.Taunt( self, pEnemy, MyTable )
-				pSchedule.flMeleeTimer = 4 + math.random() * 4
 				return
 			end
-
-			pSchedule.flMeleeTimer = 4 + math.random() * 4
 	
 			if CurTime() <= ( pSchedule.flJustMooed || 0 ) then
 				pSchedule.bAttackMooed = true
@@ -314,7 +303,6 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 						return
 					elseif math.random() <= .4 then
 						MyTable.Taunt( self, pEnemy, MyTable )
-						pSchedule.flMeleeTimer = 4 + math.random() * 4
 						return
 					end
 				elseif MyTable.LAT_flAmount && math.random() < fGetStrutExcreteChance( MyTable ) then

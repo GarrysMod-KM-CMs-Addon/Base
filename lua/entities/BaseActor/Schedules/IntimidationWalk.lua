@@ -43,7 +43,7 @@ end
 
 RegisterSchedule( "IntimidationWalk", { Execute = function( self, pSchedule, MyTable )
 	if CurTime() <= MyTable.flDontDoIntimidationWalkTime then
-		MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
+		MyTable.SetSchedule( self, MyTable.sDontDoIntimidationWalkTime || "WeaponsPlatformMelee", MyTable )
 		return
 	end
 

@@ -32,7 +32,7 @@ local function fMeleeExcrete( self, MyTable, pSchedule, pEnemy )
 		if IsValid( pEnemy ) then MyTable.vaAimTargetPose = pEnemy:GetPos() + pEnemy:OBBCenter() end
 	end )
 
-	if math.random( 4 ) == 1 then MyTable.SetSchedule( self, "WeaponsPlatformStrut", MyTable ) end
+	if math.random( 3 ) == 1 then MyTable.SetSchedule( self, "WeaponsPlatformStrut", MyTable ) end
 end
 
 RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule, MyTable )
@@ -234,7 +234,6 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 
 	if MyTable.Taunt && math.random() <= .05 * MyTable.m_flFrameTime then
 		MyTable.Taunt( self, pEnemy, MyTable )
-		pSchedule.flMeleeTimer = 4 + math.random() * 4
 		return
 	end
 
