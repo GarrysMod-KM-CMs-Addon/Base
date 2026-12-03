@@ -14,6 +14,8 @@ because I know I can change them at any time, but I don't want to limit that abi
 Just start a discussion/issue (if a constant can't be changed)/PR, and I'll probably do it.
 You don't even need to start a PR for me to change something. Just say it :)
 
+**NOTE: Right now, infantry has no combat AI. I saw Tactical Infantry Framework, and that unfortunately took my motivation. The addon itself is great, they don't need cover nodes, and they're smart. Its authors are gigachads like Viper. I don't really have any motivation to make infantry combat AI, though, since they have it, and mine is shit and performance eating in comparison. So, for now, infantry in combat will just stand still :(**
+
 Credits.
 [Buu342 Weapon Base II: Borrowed some code from it.](https://github.com/buu342/GMod-BuuBaseRedone)
 [Modern Wokefare Base: Reflection sound, important spring ideas and values.](https://steamcommunity.com/workshop/filedetails/?id=2526457139)
