@@ -63,9 +63,9 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fGetStompDamageRadius = MyTable.GetStompDamageRadius
-	if fGetStompDamageRadius then
-		f = fGetStompDamageRadius( self, MyTable ) * 1.25
+	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
+	if fMyCommonDistanceValue then
+		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -110,7 +110,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 	end
 
 	// Really low chance to just go "ah fuck it"
-	if math.random() <= .014 * MyTable.m_flFrameTime then
+	if math.random() <= .012 * MyTable.m_flFrameTime then
 		MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
 		return
 	end
@@ -227,6 +227,12 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 		else
 			local vLastSuppress = pSchedule.vLastSuppress
 			if vLastSuppress then
+				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+				if vLastSuppress:Distance( vEnemy ) > self:GetPos():Distance( vEnemy ) ^ .8 then
+					MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
+					return
+				end
+
 				if !pSchedule.bWasSuppressing then
 					if math.random( 2 ) == 1 then
 						if pSchedule.iMode == 1 then pSchedule.iMode = math.random( 2, 3 )
@@ -255,7 +261,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 				local f = MyTable.flChargeSpeed * MyTable.flChargeTimeMin * .4
 
-				if flDistance <= f && math.random() <= MyTable.m_flFrameTime * .014 then
+				if flDistance <= f && math.random() <= MyTable.m_flFrameTime * .012 then
 					local pCharge = MyTable.SetSchedule( self, MyTable.sChargeSchedule, MyTable )
 					pCharge.fOnComplete = function()
 						if math.random( 3 ) == 1 then
@@ -275,7 +281,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 			if MyTable.LAT_flAmount && math.random() <= fGetStrutContinuousRate( MyTable ) * MyTable.m_flFrameTime then
 				fStrutExcrete( self, MyTable, pSchedule, pEnemy )
 				return
-			elseif math.random() <= .02 * MyTable.m_flFrameTime then
+			elseif math.random() <= .016 * MyTable.m_flFrameTime then
 				MyTable.Taunt( self, pEnemy, MyTable )
 				return
 			end

@@ -58,9 +58,9 @@ RegisterSchedule( "IntimidationWalk", { Execute = function( self, pSchedule, MyT
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fGetStompDamageRadius = MyTable.GetStompDamageRadius
-	if fGetStompDamageRadius then
-		f = fGetStompDamageRadius( self, MyTable ) * 1.25
+	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
+	if fMyCommonDistanceValue then
+		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -94,9 +94,9 @@ RegisterSchedule( "IntimidationWalkDramaticTurn", { Execute = function( self, pS
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fGetStompDamageRadius = MyTable.GetStompDamageRadius
-	if fGetStompDamageRadius then
-		f = fGetStompDamageRadius( self, MyTable ) * 1.25
+	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
+	if fMyCommonDistanceValue then
+		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -185,9 +185,9 @@ RegisterSchedule( "IntimidationWalkInternal", { Execute = function( self, pSched
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fGetStompDamageRadius = MyTable.GetStompDamageRadius
-	if fGetStompDamageRadius then
-		f = fGetStompDamageRadius( self, MyTable ) * 1.25
+	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
+	if fMyCommonDistanceValue then
+		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f

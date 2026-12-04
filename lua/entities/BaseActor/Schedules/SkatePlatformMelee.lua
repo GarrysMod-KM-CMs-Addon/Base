@@ -7,9 +7,9 @@ RegisterSchedule( "SkatePlatformMelee", { Execute = function( self, pSchedule, M
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fGetStompDamageRadius = MyTable.GetStompDamageRadius
-	if fGetStompDamageRadius then
-		f = fGetStompDamageRadius( self, MyTable ) * 1.25
+	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
+	if fMyCommonDistanceValue then
+		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f

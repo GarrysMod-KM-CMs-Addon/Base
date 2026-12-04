@@ -357,7 +357,7 @@ function ENT:CenterTarget( vTarget, MyTable )
 	MyTable.vaAimTargetPose = vTarget
 end
 
-function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable )
+function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget )
 	MyTable = MyTable || CEntity_GetTable( self )
 
 	local pLocomotion = MyTable.loco
@@ -365,10 +365,6 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable )
 	local vMins, vMaxs = self:OBBMins(), self:OBBMaxs()
 
 	vMins[ 3 ] = vMins[ 3 ] + pLocomotion:GetStepHeight()
-
-	pLocomotion:SetDesiredSpeed( 1 )
-	pLocomotion:SetAcceleration( 1 )
-	pLocomotion:SetDeceleration( 1 )
 
 	local iSequence = self:LookupSequence( sSequence )
 
@@ -412,9 +408,22 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable )
 			mask = MASK_SOLID
 		}
 
-		if !tr.Hit then
+		if tr.Hit then
+			self:SetCrouchTarget( 0 )
+
+			// This can sometimes help if stuck
+			pLocomotion:SetDesiredSpeed( flSpeed )
+			pLocomotion:SetAcceleration( flSpeed )
+			pLocomotion:SetDeceleration( flSpeed )
+			pLocomotion:Approach( self:GetPos(), 1 )
+		else
+			pLocomotion:SetDesiredSpeed( 1 )
+			pLocomotion:SetAcceleration( 1 )
+			pLocomotion:SetDeceleration( 1 )
+
 			self:SetPos( v )
 			self:SetAngles( a )
-		end		
+			self:SetCrouchTarget( flCrouchTarget || 1 )
+		end
 	end )
 end

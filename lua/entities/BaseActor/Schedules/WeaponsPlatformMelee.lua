@@ -57,9 +57,9 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local f
-	local fGetStompDamageRadius = MyTable.GetStompDamageRadius
-	if fGetStompDamageRadius then
-		f = fGetStompDamageRadius( self, MyTable ) * 1.25
+	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
+	if fMyCommonDistanceValue then
+		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -182,7 +182,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 		end
 	end
 
-	if MyTable.LowIfAvailable && math.random() <= .07 * MyTable.m_flFrameTime then
+	if MyTable.LowIfAvailable && math.random() <= .06 * MyTable.m_flFrameTime then
 		MyTable.LowIfAvailable( self, MyTable )
 	end
 
@@ -232,7 +232,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 
 	if !bVisible then return end
 
-	if MyTable.Taunt && math.random() <= .05 * MyTable.m_flFrameTime then
+	if MyTable.Taunt && math.random() <= .03 * MyTable.m_flFrameTime then
 		MyTable.Taunt( self, pEnemy, MyTable )
 		return
 	end
@@ -243,7 +243,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 
 	local f = MyTable.flChargeSpeed * MyTable.flChargeTimeMin * .4
 
-	if flDistance <= f && math.random() <= MyTable.m_flFrameTime * .065 then
+	if flDistance <= f && math.random() <= MyTable.m_flFrameTime * .05 then
 		local pCharge = MyTable.SetSchedule( self, MyTable.sChargeSchedule, MyTable )
 		pCharge.fOnComplete = function()
 			if math.random( 3 ) == 1 then
