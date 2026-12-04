@@ -188,12 +188,12 @@ function SWEP:CalcView( ply, pos, ang )
 
 				local flBreathe = RealTime() * 18
 
-				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 3
-				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 3
+				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 8
+				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 8
 
-				vTargetAngle[ 1 ] = vTargetAngle[ 1 ] + math_cos( flBreathe ) * 3 * f
-				vTargetAngle[ 2 ] = vTargetAngle[ 2 ] + math_sin( flBreathe * .5 ) * 3 * f
-				vTargetAngle[ 3 ] = vTargetAngle[ 3 ] + math_cos( flBreathe * .5 ) * 3 * f
+				vTargetAngle[ 1 ] = vTargetAngle[ 1 ] + math_cos( flBreathe ) * ( 1 + 1 / 3 ) * f
+				vTargetAngle[ 2 ] = vTargetAngle[ 2 ] + math_sin( flBreathe * .5 ) * ( 1 + 1 / 3 ) * f
+				vTargetAngle[ 3 ] = vTargetAngle[ 3 ] + math_cos( flBreathe * .5 ) * ( 1 + 1 / 3 ) * f
 			end
 		else
 			local flVelocity = CEntity_GetVelocity( ply ):Length()
@@ -205,10 +205,10 @@ function SWEP:CalcView( ply, pos, ang )
 
 				local flMult = MyTable.flAimMultiplier * f
 
-				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 2 * flMult
-				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 2 * flMult
+				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 3 * flMult
+				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 3 * flMult
 
-				vTargetAngle:Add( Vector( math_sin( flBreathe ), math_cos( flBreathe * .5 ), math_sin( flBreathe * .5 ) ) * flMult )
+				vTargetAngle:Add( Vector( math_sin( flBreathe ), math_cos( flBreathe * .5 ), math_sin( flBreathe * .5 ) ) * ( flMult * .5 ) )
 
 				f = f * ( 1 - MyTable.flAimMultiplier ) * 1 / 3
 				vTarget:Add( Vector( 0, -math_sin( flBreatheFast * .5 ) * 2 / 3, ( math_abs( math_cos( flBreatheFast * .5 ) ) - .5 ) ) * f )
@@ -457,12 +457,12 @@ local tApplyRecoil = {
 		pRecoilVectorSpring.SetTarget( vRecoilVectorTarget[ 1 ], vRecoilVectorTarget[ 2 ], vRecoilVectorTarget[ 3 ] )
 		pRecoilVectorSpring.Decay( flFrameTime )
 
-		vRecoilKickTarget[ 1 ] = math_Approach( vRecoilKickTarget[ 1 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * flFrameTime )
-		vRecoilKickTarget[ 2 ] = math_Approach( vRecoilKickTarget[ 2 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * flFrameTime )
-		vRecoilKickTarget[ 3 ] = math_Approach( vRecoilKickTarget[ 3 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * flFrameTime )
+		vRecoilKickTarget[ 1 ] = math_Approach( vRecoilKickTarget[ 1 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * 1.5 * flFrameTime )
+		vRecoilKickTarget[ 2 ] = math_Approach( vRecoilKickTarget[ 2 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * 1.5 * flFrameTime )
+		vRecoilKickTarget[ 3 ] = math_Approach( vRecoilKickTarget[ 3 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * 1.5 * flFrameTime )
 
 		pRecoilKickSpring.SetStiffness( Lerp( flAimMultiplier, 240, 120 ) )
-		pRecoilKickSpring.SetDamping( Lerp( flAimMultiplier, 2, 1.5 ) )
+		pRecoilKickSpring.SetDamping( Lerp( flAimMultiplier, 4, 3 ) )
 		pRecoilKickSpring.SetTarget( vRecoilKickTarget[ 1 ], vRecoilKickTarget[ 2 ], vRecoilKickTarget[ 3 ] )
 		pRecoilKickSpring.Decay( flFrameTime )
 
@@ -483,7 +483,7 @@ local tApplyRecoil = {
 		pos:Add( vAdd )
 
 		vAdd = Vector( pRecoilKickSpring.Unpack() )
-		vAdd[ 1 ] = vAdd[ 1 ] * Lerp( flAimMultiplier, 3 * ( MyTable.flAimShoot || 4 ), 7 * ( MyTable.flAimShoot || 4 ) )
+		vAdd[ 1 ] = vAdd[ 1 ] * Lerp( flAimMultiplier, 2 * ( MyTable.flAimShoot || 4 ), 6 * ( MyTable.flAimShoot || 4 ) )
 		vAdd[ 2 ] = vAdd[ 2 ] * Lerp( flAimMultiplier, .1, .35 )
 		vAdd[ 3 ] = vAdd[ 3 ] * Lerp( flAimMultiplier, .1, .35 )
 		vAdd:Rotate( ang )

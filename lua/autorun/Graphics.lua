@@ -456,7 +456,7 @@ hook.Add( "Tick", "Graphics", function()
 
 	local flBrightness = GetBrightness( flFogR, flFogG, flFogB )
 
-	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, 1 - flColorSum * math_Clamp( math_Remap( flColorSum, 0, 2, 0, 1 ), 0, 1 ) ) )
+	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, 1 - flColorSum ) )
 
 	flBloomDarken = math_Remap( flBloom, 0, 1, 1 / 3, .1 )
 	flBloomMultiply = math_Remap( flBloom, 0, 1, .75, 4 )
