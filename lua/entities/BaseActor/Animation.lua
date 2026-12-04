@@ -366,6 +366,10 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 
 	vMins[ 3 ] = vMins[ 3 ] + pLocomotion:GetStepHeight()
 
+	local vDuckMins, vDuckMaxs = Vector( MyTable.vHullDuckMins || MyTable.vHullMins ), Vector( MyTable.vHullDuckMaxs || MyTable.vHullMaxs )
+
+	vDuckMins[ 3 ] = vDuckMins[ 3 ] + pLocomotion:GetStepHeight()
+
 	local iSequence = self:LookupSequence( sSequence )
 
 	// Yes, the ; is really necessary there :)
@@ -394,10 +398,13 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 		v:Mul( flWeight )
 		v:Mul( self:GetModelScale() )
 		v:Rotate( aAngles )
-		v:Add( self:GetPos() )
+
+		local vMe = self:GetPos()
+
+		v:Add( vMe )
 
 		local tr = util.TraceHull {
-			start = self:GetPos(),
+			start = vMe,
 			endpos = v,
 			mins = vMins,
 			maxs = vMaxs,
@@ -409,13 +416,32 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 		}
 
 		if tr.Hit then
-			self:SetCrouchTarget( 0 )
-
 			// This can sometimes help if stuck
 			pLocomotion:SetDesiredSpeed( flSpeed )
 			pLocomotion:SetAcceleration( flSpeed )
 			pLocomotion:SetDeceleration( flSpeed )
 			pLocomotion:Approach( self:GetPos(), 1 )
+
+			// Try to avoid crouching into walls
+			// I know this doesn't do anything against gates (like on gm_mallparking),
+			// but that's fine, as we need to make an "enemy unreachable" schedule sometime
+			if !util.TraceHull( {
+				start = vMe,
+				endpos = v,
+				mins = vDuckMins,
+				maxs = vDuckMaxs,
+				filter = function( pEntity )
+					if pEntity == self || IsBullshitNonSolidEntity( pEntity ) then return false end
+					return true
+				end,
+				mask = MASK_SOLID
+			} ).Hit then
+				pLocomotion:SetDesiredSpeed( 1 )
+				pLocomotion:SetAcceleration( 1 )
+				pLocomotion:SetDeceleration( 1 )
+
+				self:SetCrouchTarget( 0 )
+			end
 		else
 			pLocomotion:SetDesiredSpeed( 1 )
 			pLocomotion:SetAcceleration( 1 )
