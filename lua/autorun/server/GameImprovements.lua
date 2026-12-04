@@ -410,14 +410,7 @@ local cSGT = CreateConVar(
 
 function ViolentAssRandomInternal() return 1 - .75 * random() * random() * random() * random() end
 
-hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data, COMP )
-	if COMP then
-		if COMP.KM_CMs_Addon then return
-		else COMP.KM_CMs_Addon = true end
-	end
-
-	hook.Run( "EntityFireBullets", pShooter, Data, { KM_CMs_Addon = true } )
-
+hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data )
 	if Data.AmmoType != "" then
 		Data.Damage = game_GetAmmoPlayerDamage( game_GetAmmoID( Data.AmmoType ) )
 		Data.AmmoType = ""
@@ -1525,14 +1518,7 @@ function SOUND_JOBS.WeaponReverbFree( pEntity, pData )
 	pEntity.SOUND_flLastLevel = nil
 end
 
-hook.Add( "EntityEmitSound", "GameImprovements", function( Data, COMP )
-	if COMP then
-		if COMP.KM_CMs_Addon then return
-		else COMP.KM_CMs_Addon = true end
-	end
-
-	hook.Run( "EntityEmitSound", Data, { KM_CMs_Addon = true } )
-
+hook.Add( "EntityEmitSound", "GameImprovements", function( Data )
 	local pEntity = Data.Entity
 
 	for _, s in ipairs( pEntity.SOUND_JOBS || {} ) do SOUND_JOBS[ s ]( pEntity, Data ) end

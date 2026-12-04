@@ -5,14 +5,7 @@ if CLIENT then
 		pEntity.GAME_flCreationDate = CurTime()
 	end )
 
-	hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data, COMP )
-		if COMP then
-			if COMP.KM_CMs_Addon then return
-			else COMP.KM_CMs_Addon = true end
-		end
-	
-		hook.Run( "EntityFireBullets", pShooter, Data, { KM_CMs_Addon = true } )
-	
+	hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data )
 		if Data.AmmoType != "" then
 			Data.Damage = game.GetAmmoPlayerDamage( game.GetAmmoID( Data.AmmoType ) )
 			Data.AmmoType = ""
@@ -155,6 +148,9 @@ BIOLOGICAL_ONLY_DAMAGE_TYPES = {
 	// No DMG_ACID, as armor does take damage from acid over time!
 }
 
+RunConsoleCommand( "sv_maxspeed", "999999" )
+RunConsoleCommand( "sv_maxvelocity", "999999" )
+
 FRICTION_NORMAL = 4
 ACCELERATION_NORMAL = 5
 GRAVITY_NORMAL = 1200
@@ -171,10 +167,7 @@ HUMAN_WALK_SPEED = 70
 
 HUMAN_JUMP_HEIGHT = 56
 
-RunConsoleCommand( "sv_maxspeed", "999999" )
-RunConsoleCommand( "sv_maxvelocity", "999999" )
-
-// Weapon statuses and other complicated bullshit
+UNIVERSAL_FOV = 45
 
 // At the hip facing leftwards (rifles) or at the hand (pistols)
 WEAPON_STANCE_PASSIVE = 0
@@ -205,8 +198,6 @@ TRAVERSES_NONE = 0
 TRAVERSES_WATER = 1
 TRAVERSES_GROUND = 2
 TRAVERSES_AIR = 4
-
-UNIVERSAL_FOV = 45
 
 local RealTime = RealTime
 local FrameTime = FrameTime
