@@ -276,7 +276,7 @@ hook.Add( "PlayerSwitchFlashlight", "GameImprovements", function( ply )
 	if !ply:Alive() then if IsValid( ply.GAME_pFlashlight ) then ply:EmitSound "FlashlightOff" ply.GAME_pFlashlight:Remove() end return end
 
 	if IsValid( ply.GAME_pFlashlight ) then ply:EmitSound "FlashlightOff" ply.GAME_pFlashlight:Remove() else
-		local pFlashlight = ents.Create "LightStream"
+		local pFlashlight = ents.Create "Luminary"
 		pFlashlight:SetPos( ply:GetShootPos() + ply:GetAimVector() * 32 )
 		pFlashlight:SetAngles( ply:EyeAngles() )
 		pFlashlight:SetOwner( ply )
