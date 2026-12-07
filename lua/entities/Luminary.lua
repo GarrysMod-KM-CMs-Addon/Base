@@ -3,9 +3,7 @@ AddCSLuaFile()
 ENT.Base = "base_anim"
 ENT.Type = "anim"
 
-ENT.PrintName = "#LightStream"
-
-scripted_ents.Register( ENT, "LightStream" )
+scripted_ents.Register( ENT, "Luminary" )
 
 local TRANSMIT_ALWAYS = TRANSMIT_ALWAYS
 function ENT:UpdateTransmitState() return TRANSMIT_ALWAYS end
@@ -18,7 +16,7 @@ function ENT:SetupDataTables()
 	self:NetworkVar( "Float", "TrueDistance" )
 	self:NetworkVar( "Float", "AmbientDistance" )
 	// 0: Use Splinter Cell: Blacklist (modified Unreal Engine 2) inspired shadows (recommended)
-	// 1: Use EXTREMELY EXPENSIVE shadows drawn by Vulcan (does not render AT ALL on weak platforms!)
+	// 1: Use EXTREMELY EXPENSIVE shadows drawn by Vulcan (does not render AT ALL on weak platforms! see "Running GMod Properly")
 	self:NetworkVar( "Bool", "Shadows" )
 	// The texture of the light
 	self:NetworkVar( "String" ,"Texture" )
@@ -236,7 +234,7 @@ local mBeam = Material "effects/lamp_beam"
 function ENT:Draw()
 	local pixelvis_handle_t = self.pixelvis_handle_t
 
-	// TODO: This is a really bad check. We need to optionally store the player that owns it in each LightStream.
+	// TODO: This is a really bad check. We need to optionally store the player that owns it in each Luminary.
 	if !pixelvis_handle_t || GetViewEntity() == LocalPlayer() then return end
 
 	local vViewNormal = self:GetPos() - EyePos()
