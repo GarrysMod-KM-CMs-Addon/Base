@@ -639,7 +639,7 @@ function ENT:RunBehaviour( MyTable )
 
 			MyTable.m_flPreviousRunBehaviourCall = flLast
 
-			local flFrameTime = flNow - flLast
+			local flFrameTime = min( flNow - flLast, .1 )
 
 			MyTable.ResetGravity( self )
 

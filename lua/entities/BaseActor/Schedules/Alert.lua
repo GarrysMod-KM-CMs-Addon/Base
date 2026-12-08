@@ -1,3 +1,5 @@
+// TODO: Only inspect the ground if we're searching a place where an enemy recently was
+
 ENT.tAlertSearchedAreas = {}
 ENT.tAlertContext = {}
 

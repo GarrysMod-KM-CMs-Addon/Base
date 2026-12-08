@@ -30,7 +30,27 @@ RegisterSchedule( "SkatePlatformMelee", { Execute = function( self, pSchedule, M
 	MyTable.MoveAlongPath( self, pEnemyPath, MyTable.flTopSpeed, _, SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ) )
 
 	if self:Visible( pEnemy ) then
-		MyTable.vaAimTargetBody = ( pEnemy:GetPos() + pEnemy:OBBCenter() - self:GetPos() ):Angle()
+		local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+
+		MyTable.vaAimTargetBody = ( vEnemy - self:GetPos() ):Angle()
+
+		local pActiveBodyTemplates = MyTable.pActiveBodyTemplates
+		for sName, pWeapon in pairs( MyTable.pActiveWeaponTemplates ) do
+			if sName == "BaseClass" then continue end
+
+			MyTable.flWeaponPrimaryVolleyTimeMin = 0
+			MyTable.flWeaponPrimaryVolleyTimeMax = 8
+
+			MyTable.flWeaponPrimaryVolleyBreakMin = 0
+			MyTable.flWeaponPrimaryVolleyBreakMax = 2
+
+			if MyTable.WeaponPrimaryVolleyContainer( self, sName, true, MyTable ) && MyTable.CanAttackCustom( self, pEnemy, pTrueEnemy, MyTable, nil, pWeapon.BarrelDirection( self ), pWeapon.BarrelVector( self ), pWeapon.SpreadX(), pWeapon.SpreadY(), 15 ) then
+				FireWeapon( self, sName, pWeapon )
+			end
+
+			local pAttachment = pActiveBodyTemplates[ pWeapon.Attachment() ]
+			pAttachment.SetAimTarget( self, vEnemy )
+		end
 	else
 		local pGoal = pEnemyPath:GetCurrentGoal()
 		if pGoal then MyTable.vaAimTargetBody = ( pGoal.pos - self:GetPos() ):Angle() end
