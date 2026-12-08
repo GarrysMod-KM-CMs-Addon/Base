@@ -75,11 +75,6 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 		return
 	end
 
-	if MyTable.bSkater then
-		MyTable.SetSchedule( self, "SkatePlatformMelee", MyTable )
-		return
-	end
-
 	if !pSchedule.m_bInitialized then
 		if self:Visible( pEnemy ) then pSchedule.bStopFirstTaunt = true end
 

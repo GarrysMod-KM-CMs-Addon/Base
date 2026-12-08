@@ -343,7 +343,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 		return
 	end
 
-	local aVelocity = self.aNavigation || pGoal.forward:Angle()
+	local aVelocity = self.aLastAlongPathNavigation || pGoal.forward:Angle()
 
 	tFilter = tFilter || { self }
 
@@ -464,6 +464,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 		pPath:MoveCursor( flLookAhead )
 		local vTarget = pPath:GetPositionOnPath( pPath:GetCursorPosition() )
 		self.aNavigation = ( vTarget - vPos ):Angle()
+		self.aLastAlongPathNavigation = self.aNavigation
 		pLocomotion:Approach( vTarget, 1 )
 	end
 end

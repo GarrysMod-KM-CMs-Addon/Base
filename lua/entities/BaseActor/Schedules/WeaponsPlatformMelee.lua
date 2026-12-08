@@ -38,11 +38,6 @@ end
 RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule, MyTable )
 	MyTable.flDontDoIntimidationWalkTime = CurTime() + 1
 
-	if MyTable.bSkater then
-		MyTable.SetSchedule( self, "SkatePlatformMelee", MyTable )
-		return
-	end
-
 	local fGekkoChirpControllerCombat = MyTable.GekkoChirpControllerCombat
 	if fGekkoChirpControllerCombat then fGekkoChirpControllerCombat( self, MyTable ) end
 

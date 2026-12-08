@@ -29,8 +29,12 @@ RegisterSchedule( "SkatePlatformMelee", { Execute = function( self, pSchedule, M
 
 	MyTable.MoveAlongPath( self, pEnemyPath, MyTable.flTopSpeed, _, SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ) )
 
-	local pGoal = pEnemyPath:GetCurrentGoal()
-	if pGoal then MyTable.vaAimTargetBody = ( pGoal.pos - self:GetPos() ):Angle() end
+	if self:Visible( pEnemy ) then
+		MyTable.vaAimTargetBody = ( pEnemy:GetPos() + pEnemy:OBBCenter() - self:GetPos() ):Angle()
+	else
+		local pGoal = pEnemyPath:GetCurrentGoal()
+		if pGoal then MyTable.vaAimTargetBody = ( pGoal.pos - self:GetPos() ):Angle() end
+	end
 
 	if !self:IsOnGround() then return end
 

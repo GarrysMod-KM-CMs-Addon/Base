@@ -87,7 +87,7 @@ function ENT:AlertGotAllEnemies( MyTable )
 end
 
 local CEntity_Remove = CEntity.Remove
-function ENT:ReportPositionAsClear( vec, MyTable )
+function ENT:ReportPositionAsClear( vec, MyTable, bDontSetAlertIfClear )
 	MyTable = MyTable || CEntity_GetTable( self )
 
 	local tAllies = MyTable:GetAlliesByClass()
@@ -105,7 +105,7 @@ function ENT:ReportPositionAsClear( vec, MyTable )
 		end
 	end
 
-	if table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) end
+	if !bDontSetAlertIfClear && table.IsEmpty( MyTable.tBullseyes ) then MyTable.AlertGotAllEnemies( self, MyTable ) end
 end
 
 function ENT:UpdateEnemyMemory( pEnemy, vPos, aAngles ) self:SetupBullseye( pEnemy, vPos || pEnemy:GetPos(), aAngles || pEnemy:GetAngles() ) end

@@ -172,22 +172,24 @@ ENT.tLastSequenceData = {}
 
 ENT.m_tSequenceEvents = {}
 
-function ENT:PromoteSequence( sSequence, flSpeed, flWeight, fFunction )
+function ENT:PromoteSequence( sSequence, flSpeed, flWeight, fFunction, flInOverride, flOutSpeedOverride )
 	local MyTable = CEntity_GetTable( self )
 	MyTable.tPromoteSequences[ sSequence ] = true
-	MyTable.tLastSequenceData[ sSequence ] = { flSpeed || 1, flWeight || 1, fFunction || fEmpty }
+	MyTable.tLastSequenceData[ sSequence ] = { flSpeed || 1, flWeight || 1, fFunction || fEmpty, nil, flInOverride, flOutSpeedOverride }
 end
 
-function ENT:PromoteSequenceInstant( sSequence, flSpeed, flWeight, fFunction )
+function ENT:PromoteSequenceInstant( sSequence, flSpeed, flWeight, fFunction, flInOverride, flOutSpeedOverride )
 	local MyTable = CEntity_GetTable( self )
 	MyTable.tInstantlyPromote[ sSequence ] = true
-	MyTable.tLastSequenceData[ sSequence ] = { flSpeed || 1, flWeight || 1, fFunction || fEmpty }
+	MyTable.tLastSequenceData[ sSequence ] = { flSpeed || 1, flWeight || 1, fFunction || fEmpty, nil, flInOverride, flOutSpeedOverride }
 end
 
 local Lerp = Lerp
 local min = min
 
 ENT.flAnimationSystemStopFor = 0
+
+ENT.flAnimationLerpSpeed = 5
 
 function ENT:AnimationSystemTick( MyTable )
 	MyTable = MyTable || CEntity_GetTable( self )
@@ -233,7 +235,9 @@ function ENT:AnimationSystemTick( MyTable )
 
 	local flTotalWeight = 0
 
-	local flFrameTime, tSequenceEvents, tCurrentSequenceEvents, bReached = self.m_flFrameTime, self.tSequenceEvents, self.m_tSequenceEvents
+	local flSpeed = MyTable.flAnimationLerpSpeed
+
+	local flFrameTime, tSequenceEvents, tCurrentSequenceEvents, bReached = MyTable.m_flFrameTime, MyTable.tSequenceEvents, MyTable.m_tSequenceEvents
 	for sSequence, iLayer in pairs( tSequences ) do
 		local s = self:LookupSequence( sSequence )
 		if self:GetLayerSequence( iLayer ) != s then self:SetLayerSequence( iLayer, s ) end
@@ -258,7 +262,7 @@ function ENT:AnimationSystemTick( MyTable )
 			self:SetLayerPlaybackRate( iLayer, tSequenceData[ 1 ] )
 			local flTarget = tSequenceData[ 2 ]
 			flTargetWeight = 1 / flTarget
-			flWeight = Lerp( FRILerpRate( 5, flFrameTime ), flWeight, flTarget )
+			flWeight = Lerp( FRILerpRate( tSequenceData[ 5 ] || flSpeed, flFrameTime ), flWeight, flTarget )
 			self:SetLayerWeight( iLayer, flWeight )
 			tSequenceData[ 4 ] = flTargetWeight
 			if flWeight >= ( flTarget - .05 ) then bReached = true end
@@ -296,13 +300,14 @@ function ENT:AnimationSystemTick( MyTable )
 		for sSequence, iLayer in pairs( tSequences ) do
 			if !tInstant[ sSequence ] && !tPromote[ sSequence ] then
 				local flWeight = self:GetLayerWeight( iLayer )
-				if self:GetLayerWeight( iLayer ) <= .05 then
+				if self:GetLayerWeight( iLayer ) <= .01 then
 					self:RemoveLayer( iLayer )
 					tSequences[ sSequence ] = nil
 					tLastSequenceData[ sSequence ] = nil
 					continue
 				end
-				flWeight = Lerp( FRILerpRate( 5, flFrameTime ), flWeight, 0 )
+				local tSequenceData = tLastSequenceData[ sSequence ]
+				flWeight = Lerp( FRILerpRate( tSequenceData[ 6 ] || flSpeed, flFrameTime ), flWeight, 0 )
 				self:SetLayerWeight( iLayer, flWeight )
 			end
 		end

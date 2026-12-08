@@ -1,6 +1,6 @@
 // Only handles melee dodging for now, and is meant to be used for dodge moves
 
-ENT.Defense = {}
+ENT.Dodge = {}
 
 DEF_SAFE = 0
 
