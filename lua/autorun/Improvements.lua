@@ -150,9 +150,11 @@ BIOLOGICAL_ONLY_DAMAGE_TYPES = {
 
 RunConsoleCommand( "sv_maxspeed", "999999" )
 RunConsoleCommand( "sv_maxvelocity", "999999" )
+RunConsoleCommand( "sv_stopspeed", "8" )
 
-FRICTION_NORMAL = 4
-ACCELERATION_NORMAL = 5
+FRICTION_NORMAL = 4.5
+ACCELERATION_NORMAL = 4.8
+
 GRAVITY_NORMAL = 1200
 
 HULL_HUMAN_MINS, HULL_HUMAN_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 66 )

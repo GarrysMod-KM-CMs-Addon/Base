@@ -1539,7 +1539,7 @@ hook.Add( "EntityEmitSound", "GameImprovements", function( Data )
 	Data.Pos = pEntity.SOUND_vOrigin || Data.Pos
 	pEntity.SOUND_vOrigin = nil
 
-	pEntity.SOUND_CONTEXT_sContext = nil
+	pEntity.SOUND_CONTEXT_pContext = nil
 	pEntity.SOUND_CONTEXT_bUnableToPinpointLocation = nil
 
 	local fCallOnAllHearers = pEntity.SOUND_CONTEXT_fCallOnAllHearers || function() end

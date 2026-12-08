@@ -126,6 +126,8 @@ local flRecoilCameraShakeLerped = 0
 
 local vActualCameraSway = Vector()
 
+local aLastView = Angle()
+
 local aLastEyeAnglesInternal = Angle()
 
 function SWEP:CalcView( ply, pos, ang )
@@ -159,15 +161,15 @@ function SWEP:CalcView( ply, pos, ang )
 			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -11.25, 11.25 ), 0 )
 			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -11.25, 11.25 ), 0 )
 		else
-			flLerpSpeed = FRILerpRate( math_Clamp( ( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ) ) ^ 1.5 + ( random() * random() - 1 ), 0, 25 ) - ( 1 - random() * random() * random() ) * 5, flFrameTime )
+			flLerpSpeed = FRILerpRate( math_Clamp( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ), 0, 25 ) * random() * random() * random(), flFrameTime )
 	
 			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -11.25, 11.25 ), 0 )
-			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -35, 35 ), 0 )
+			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -22.5, 22.5 ), 0 )
 		end
 
 		WEAPON_SWAY_CAM[ 3 ] = Lerp( FRILerpRate( 7.5, flFrameTime ), math_Clamp( WEAPON_SWAY_CAM[ 3 ], -5, 5 ), 0 )
 
-		flLerpSpeed = FRILerpRate( 10, flFrameTime )
+		flLerpSpeed = FRILerpRate( 5, flFrameTime )
 
 		vActualCameraSway[ 1 ] = Lerp( flLerpSpeed, vActualCameraSway[ 1 ], WEAPON_SWAY_CAM[ 1 ] )
 		vActualCameraSway[ 2 ] = Lerp( flLerpSpeed, vActualCameraSway[ 2 ], WEAPON_SWAY_CAM[ 2 ] )
@@ -317,6 +319,8 @@ function SWEP:CalcView( ply, pos, ang )
 	MyTable.flRecoilCameraShake = Lerp( FRILerpRate( .5 / flDelay, flFrameTime ), flRecoilCameraShake, 0 )
 
 	local flMultiplierShake = 1 + math.abs( math_sin( RealTime() * ( 2 * math.pi ) / flDelay ) ) * .06 * flRecoilCameraShakeLerped * MyTable.flRecoil ^ .5 * 2
+
+	aLastView:Set( ang )
 
 	local v = MyTable.flCustomZoomFoV
 	if v then
@@ -773,6 +777,11 @@ function SWEP:CalcViewModelView( _, pos, ang )
 	vTargetRatherQuick, vTargetRatherQuickAngle = Vector(), Vector()
 
 	MyTable.flBobScale = math_Remap( math_Clamp( ply:Health() / ply:GetMaxHealth(), 0, 1 ), 0, 1, 1.25, 1 )
+
+	local flScale = MyTable.flFoV / ply:GetInfoNum( "fov_desired", UNIVERSAL_FOV )
+	ang[ 1 ] = ang[ 1 ] + math_AngleDifference( ang[ 1 ], aLastView[ 1 ] ) * flScale
+	ang[ 2 ] = ang[ 2 ] + math_AngleDifference( ang[ 2 ], aLastView[ 2 ] ) * flScale
+	ang[ 3 ] = ang[ 3 ] + math_AngleDifference( ang[ 3 ], aLastView[ 3 ] ) * flScale
 
 	local bSprinting = CEntity_GetNW2Bool( ply, "CTRL_bSprinting" )
 	local bSliding = CEntity_GetNW2Bool( ply, "CTRL_bSliding" )
