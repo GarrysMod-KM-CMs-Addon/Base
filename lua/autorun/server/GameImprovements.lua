@@ -1597,7 +1597,7 @@ hook.Add( "EntityEmitSound", "GameImprovements", function( Data )
 
 		local tCaptionPlayers = {}
 
-		local flShockDist = math.Clamp( math.Remap( flDecibels, 85, 100, 0, 1 ), 0, 1 ) + ( math.max( 0, math.Remap( flDecibels, 120, 180, 0, 1 ) ) ^ 3 ) * 9 + ( math.max( 0, math.Remap( flDecibels, 180, 200, 0, 1 ) ) ^ 3 ) * 10
+		local flShockDist = math.Clamp( math.Remap( flDecibels, 85, 100, 0, 1 ), 0, 1 ) + ( math.max( 0, math.Remap( flDecibels, 120, 180, 0, 1 ) ) ^ 3 ) * 4 + ( math.max( 0, math.Remap( flDecibels, 180, 200, 0, 1 ) ) ^ 3 ) * 6
 		local flShock = math.Clamp( math.Remap( flDecibels, 85, 100, 0, 1 ), 0, 1 ) + ( math.max( 0, math.Remap( flDecibels, 150, 180, 0, 1 ) ) ^ 3 ) * 9 + ( math.max( 0, math.Remap( flDecibels, 180, 200, 0, 1 ) ) ^ 3 ) * 20
 
 		for _, ply in player_Iterator() do
