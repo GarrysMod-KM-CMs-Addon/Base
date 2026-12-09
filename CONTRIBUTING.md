@@ -1,7 +1,6 @@
 There is only one general requirement: use tabs instead of spaces. 4 spaces = 1 tab. That's all.
 
-It's appreciated if you write your code in style already similar to the addon, though.
-But that's not neccessary. Plus my conventions are wacky, so I won't even specify them here.
+It's appreciated if you write your code in style already similar to the addon, though, both structure wise and style wise.
 
 The best way to contribute is, obviously, forking the repository, doing your changes, and opening a pull request.
 
@@ -16,4 +15,4 @@ There are only two requirements.
 
 # Replacing direct key access for entities with MyTable
 
-Look for any example of `MyTable` the code for what I mean. Doing that is always appreciated!
+Look for any example of `MyTable` the code for what I mean. Doing that is almost always appreciated!
