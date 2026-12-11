@@ -122,5 +122,6 @@ include "Schedules/WeaponsPlatformMelee.lua"
 include "Schedules/WeaponsPlatformStrut.lua"
 include "Schedules/SkatePlatform.lua"
 include "Schedules/SkatePlatformMelee.lua"
+include "Schedules/LegSpin.lua"
 
 RegisterSchedule( "Death", { Execute = function() end } )

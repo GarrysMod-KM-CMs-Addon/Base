@@ -53,8 +53,7 @@ function ENT:GetShootPos() return self:GetBonePosition( 3 ) end
 function ENT:DoReloadGesture() return 1 end
 
 function ENT:RangeAttack()
-	if self.bHoldFire then return end
-	self:WeaponPrimaryAttack() // NOT WeaponPrimaryVolley! // ETA: Use Volley when we get a schedule...
+	self:WeaponPrimaryAttack() // NOT WeaponPrimaryVolley! // EDIT: Use Volley when we get a schedule...
 end
 
 // TODO: Use a schedule here?

@@ -52,9 +52,9 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 	if !IsValid( pEnemy ) then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
 
 	local f
-	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
-	if fMyCommonDistanceValue then
-		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
+	local fCommonDistanceValue = MyTable.CommonDistanceValue
+	if fCommonDistanceValue then
+		f = fCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -181,7 +181,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 		MyTable.LowIfAvailable( self, MyTable )
 	end
 
-	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .06 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
+	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .08 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
 		pEnemyPath:Invalidate()
 
 		if MyTable.HandleHeadJump then
@@ -227,7 +227,7 @@ RegisterSchedule( "WeaponsPlatformMelee", { Execute = function( self, pSchedule,
 
 	if !bVisible then return end
 
-	if MyTable.Taunt && math.random() <= .02 * MyTable.m_flFrameTime then
+	if MyTable.Taunt && math.random() <= .03 * MyTable.m_flFrameTime then
 		MyTable.Taunt( self, pEnemy, MyTable )
 		return
 	end

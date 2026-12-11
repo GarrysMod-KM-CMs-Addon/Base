@@ -7,9 +7,9 @@ RegisterSchedule( "SkatePlatformMelee", { Execute = function( self, pSchedule, M
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
-	if fMyCommonDistanceValue then
-		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
+	local fCommonDistanceValue = MyTable.CommonDistanceValue
+	if fCommonDistanceValue then
+		f = fCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -34,22 +34,27 @@ RegisterSchedule( "SkatePlatformMelee", { Execute = function( self, pSchedule, M
 
 		MyTable.vaAimTargetBody = ( vEnemy - self:GetPos() ):Angle()
 
-		local pActiveBodyTemplates = MyTable.pActiveBodyTemplates
-		for sName, pWeapon in pairs( MyTable.pActiveWeaponTemplates ) do
-			if sName == "BaseClass" then continue end
+		if !MyTable.bHoldFire then
+			local pActiveBodyTemplates = MyTable.pActiveBodyTemplates
+			for sName, pWeapon in pairs( MyTable.pActiveWeaponTemplates ) do
+				if sName == "BaseClass" then continue end
 
-			MyTable.flWeaponPrimaryVolleyTimeMin = 0
-			MyTable.flWeaponPrimaryVolleyTimeMax = 8
+				MyTable.flWeaponPrimaryVolleyTimeMin = 0
+				MyTable.flWeaponPrimaryVolleyTimeMax = 8
 
-			MyTable.flWeaponPrimaryVolleyBreakMin = 0
-			MyTable.flWeaponPrimaryVolleyBreakMax = 2
+				MyTable.flWeaponPrimaryVolleyBreakMin = 0
+				MyTable.flWeaponPrimaryVolleyBreakMax = 6 * math.random()
 
-			if MyTable.WeaponPrimaryVolleyContainer( self, sName, true, MyTable ) && MyTable.CanAttackCustom( self, pEnemy, pTrueEnemy, MyTable, nil, pWeapon.BarrelDirection( self ), pWeapon.BarrelVector( self ), pWeapon.SpreadX(), pWeapon.SpreadY(), 15 ) then
-				FireWeapon( self, sName, pWeapon )
+				MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMin = 0
+				MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMax = 2 * math.random()
+
+				if MyTable.WeaponPrimaryVolleyContainer( self, sName, pWeapon.Automatic(), MyTable ) && MyTable.CanAttackCustom( self, pEnemy, pTrueEnemy, MyTable, nil, pWeapon.BarrelDirection( self ), pWeapon.BarrelVector( self ), pWeapon.SpreadX(), pWeapon.SpreadY(), 15 ) then
+					FireWeapon( self, sName, pWeapon )
+				end
+
+				local pAttachment = pActiveBodyTemplates[ pWeapon.Attachment() ]
+				pAttachment.SetAimTarget( self, vEnemy )
 			end
-
-			local pAttachment = pActiveBodyTemplates[ pWeapon.Attachment() ]
-			pAttachment.SetAimTarget( self, vEnemy )
 		end
 	else
 		local pGoal = pEnemyPath:GetCurrentGoal()
@@ -58,9 +63,23 @@ RegisterSchedule( "SkatePlatformMelee", { Execute = function( self, pSchedule, M
 
 	if !self:IsOnGround() then return end
 
-	// NOTE: We might want a SkatePlatformCircle schedule to
-	// drive away while they chase us like idiots to wound them,
-	// that triggers when they start meleeing us
+	if math.random() <= .05 * MyTable.m_flFrameTime then
+		// We just ASSUME it has only one legspin and PRAY TO GOD that it does
+		local _, pSpinnyData = next( MyTable.LegSpin )
+		if pSpinnyData then
+			pEnemyPath:MoveCursorToClosestPosition( self:GetPos() )
+			if ( pEnemyPath:GetLength() - pEnemyPath:GetCursorPosition() ) / pSpinnyData.GetMaximumMoveSpeed() <= math.Rand( 4, 8 ) then
+				local pSpin = MyTable.SetSchedule( self, "LegSpin", MyTable )
+				pSpin.pSpinnyData = pSpinnyData
+				return
+			end
+		end
+	end
+
+	// TODO: SkatePlatformCircle schedule to
+	// drive away while they chase us like idiots
+	// so we can just keep shooting them
+	// (should trigger when they start meleeing us)
 	local EDefense, flOptional = MyTable.HandleDefense( self, MyTable )
 	if EDefense >= DEF_NO_ACTION_NEEDED then
 		if EDefense == DEF_DONT_ADVANCE_TO_RANGE then

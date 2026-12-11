@@ -63,9 +63,9 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
-	if fMyCommonDistanceValue then
-		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
+	local fCommonDistanceValue = MyTable.CommonDistanceValue
+	if fCommonDistanceValue then
+		f = fCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -273,12 +273,14 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 				end
 			end
 
-			if MyTable.LAT_flAmount && math.random() <= fGetStrutContinuousRate( MyTable ) * MyTable.m_flFrameTime then
-				fStrutExcrete( self, MyTable, pSchedule, pEnemy )
-				return
-			elseif math.random() <= .016 * MyTable.m_flFrameTime then
-				MyTable.Taunt( self, pEnemy, MyTable )
-				return
+			if CurTime() > ( pSchedule.flPerformingJump || 0 ) then
+				if MyTable.LAT_flAmount && math.random() <= fGetStrutContinuousRate( MyTable ) * MyTable.m_flFrameTime then
+					fStrutExcrete( self, MyTable, pSchedule, pEnemy )
+					return
+				elseif math.random() <= .016 * MyTable.m_flFrameTime then
+					MyTable.Taunt( self, pEnemy, MyTable )
+					return
+				end
 			end
 	
 			if CurTime() <= ( pSchedule.flJustMooed || 0 ) then
@@ -317,7 +319,7 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 
 	if !self:IsOnGround() || CurTime() <= ( pSchedule.flPerformingJump || 0 ) then return end
 
-	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .014 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
+	if MyTable.sJumpOnTheirHeadSchedule && math.random() <= .035 * MyTable.m_flFrameTime && MyTable.IsInterceptJumpLegal( self, pEnemy ) then
 		pEnemyPath:Invalidate()
 
 		if MyTable.HandleHeadJump then

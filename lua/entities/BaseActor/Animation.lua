@@ -89,7 +89,9 @@ function ENT:PlaySequenceAndMove( sSequence, flSpeed, bDontReset, fFunction, bFo
 	local flEndTime = CurTime() + flDuration
 	local flInverseDuration = 1 / flDuration
 
-	local flPrevCycle = 0
+	local bReverse = flSpeed < 0
+
+	local flPrevCycle = bReverse && 1 || 0
 
 	fFunction = fFunction || fEmpty
 
@@ -105,10 +107,10 @@ function ENT:PlaySequenceAndMove( sSequence, flSpeed, bDontReset, fFunction, bFo
 		if !bForce && MyTable.sCallMeInRunBehaviour != sSequence then break end
 
 		self:SetSequence( sSequence )
-		self:SetPlaybackRate( flSpeed )
 
-		local flCycle = ( CurTime() - flStartTime ) * flInverseDuration
-		self:SetCycle( flSpeed > 0 && flCycle || ( 1 - flCycle ) )
+		local flProgress = ( CurTime() - flStartTime ) * flInverseDuration
+		local flCycle = bReverse && ( 1 - flProgress ) || flProgress
+		self:SetCycle( flCycle )
 
 		if flPos != 0 || flAng != 0 then
 			local _, v, a = self:GetSequenceMovement( self:GetSequence(), flPrevCycle, flCycle )
@@ -146,12 +148,8 @@ function ENT:PlaySequenceAndMove( sSequence, flSpeed, bDontReset, fFunction, bFo
 		if tData then
 			local flLastCycle = tCurrentSequenceEvents[ sSequence ] || 0
 			for flTime, fFunction in pairs( tData ) do
-				// Normal progression, passing the event time
-				if flCycle > flTime && flLastCycle <= flTime ||
-				// Already passed the event time in the new loop
-				flCycle < flLastCycle && flCycle >= flTime ||
-				// The event was at the very end of the last loop
-				flCycle < flLastCycle && flLastCycle <= flTime then fFunction( self, MyTable, 1 ) end
+				if bReverse && ( flCycle <= flTime && flLastCycle > flTime )
+				|| ( flCycle >= flTime && flLastCycle < flTime ) then fFunction( self, MyTable, 1 ) end
 			end
 			tCurrentSequenceEvents[ sSequence ] = flCycle
 		end
@@ -452,6 +450,64 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 			pLocomotion:SetAcceleration( 1 )
 			pLocomotion:SetDeceleration( 1 )
 
+			self:SetPos( v )
+			self:SetAngles( a )
+			self:SetCrouchTarget( flCrouchTarget || 1 )
+		end
+	end )
+end
+
+function ENT:DoRootMotionSequence( sSequence, flSpeed, bInstant, MyTable, flPos, flAng )
+	MyTable = MyTable || CEntity_GetTable( self )
+
+	local pLocomotion = MyTable.loco
+
+	local iSequence = self:LookupSequence( sSequence )
+
+	// Yes, the ; is really necessary there :)
+	;( bInstant && MyTable.PromoteSequenceInstant || MyTable.PromoteSequence )( self, sSequence,
+	flSpeed,
+	nil,
+	function( self, MyTable, flWeight, _/*iLayer*/, flPrevCycle, flCycle )
+		if flPrevCycle > .75 && flCycle < .25 then
+			local _, vResult, aResult = self:GetSequenceMovement( iSequence, flPrevCycle, 1 )
+			v = vResult
+			a = aResult
+
+			local _, vResult, aResult = self:GetSequenceMovement( iSequence, 0, flCycle )
+			v:Add( vResult )
+			a:Add( aResult )
+		else
+			local _, vResult, aResult = self:GetSequenceMovement( iSequence, flPrevCycle, flCycle )
+			v = vResult
+			a = aResult
+		end
+
+		local aAngles = self:GetAngles()
+		a:Mul( flWeight * ( flAng || 1 ) )
+		a:Add( aAngles )
+
+		v:Mul( flWeight * ( flPos || 1 ) )
+		v:Mul( self:GetModelScale() )
+		v:Rotate( aAngles )
+
+		local vMe = self:GetPos()
+
+		v:Add( vMe )
+
+		local tr = util.TraceHull {
+			start = vMe,
+			endpos = v,
+			mins = vMins,
+			maxs = vMaxs,
+			filter = function( pEntity )
+				if pEntity == self || IsBullshitNonSolidEntity( pEntity ) then return false end
+				return true
+			end,
+			mask = MASK_SOLID
+		}
+
+		if tr.Hit then
 			self:SetPos( v )
 			self:SetAngles( a )
 			self:SetCrouchTarget( flCrouchTarget || 1 )

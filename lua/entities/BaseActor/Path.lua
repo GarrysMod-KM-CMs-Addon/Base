@@ -87,6 +87,7 @@ function ENT:ManageFlankPath( pPath, pEnemy, pSchedule, MyTable )
 	if !LevelOfDetail( pSchedule, "flNextFlankPath", .25 ) then return end
 
 	local vPos = CEntity_GetPos( self )
+
 	local vGoal = CEntity_GetPos( pEnemy )
 
 	if MyTable.DontRepath( self, pPath, vPos, vGoal, MyTable, true ) then

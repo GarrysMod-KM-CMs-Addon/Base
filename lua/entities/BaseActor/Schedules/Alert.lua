@@ -61,12 +61,21 @@ RegisterSchedule( "Alert", { Execute = function( self, pSchedule, MyTable )
 	MyTable.SetSchedule( self, "AlertFindDestination", MyTable )
 end } )
 
+function ActorAlertTransferScheduleDataInternal( pSchedule, pNew )
+	pNew.bShutTheHellUp = math.random( 3 ) == 1 && !pSchedule.bShutTheHellUp || !!pSchedule.bShutTheHellUp
+	pNew.bInspectTheGround = math.random( 3 ) == 1 && !pSchedule.bInspectTheGround || !!pSchedule.bInspectTheGround
+	pNew.flInspectTheGround = math.random( 3 ) == 1 && ( math.random() * .5 ) || pSchedule.flInspectTheGround
+end
+
+function ActorAlertInitializeScheduleDataInternal( pSchedule )
+	if pSchedule.bShutTheHellUp == nil then pSchedule.bShutTheHellUp = math.random( 2 ) == 1 end
+	if pSchedule.bInspectTheGround == nil then pSchedule.bInspectTheGround = math.random( 2 ) == 1 end
+	if pSchedule.flInspectTheGround == nil then pSchedule.flInspectTheGround = math.random() * .5 end
+end
+
 local function LookAround( self, pSchedule, MyTable )
 	if math.random( 5 ) == 1 then
-		local pNew = MyTable.SetSchedule( self, "AlertFindDestination", MyTable )
-		pNew.bShutTheHellUp = math.random( 3 ) == 1 && !pSchedule.bShutTheHellUp || !!pSchedule.bShutTheHellUp
-		pNew.bInspectTheGround = math.random( 3 ) == 1 && !pSchedule.bInspectTheGround || !!pSchedule.bInspectTheGround
-		pNew.flInspectTheGround = math.random( 3 ) == 1 && ( math.random() * .5 ) || pSchedule.flInspectTheGround
+		ActorAlertTransferScheduleDataInternal( pSchedule, MyTable.SetSchedule( self, "AlertFindDestination", MyTable ) )
 		return
 	end
 
@@ -89,10 +98,7 @@ local function LookAround( self, pSchedule, MyTable )
 	end
 
 	if math.random( 3 ) == 1 then
-		local pNew = MyTable.SetSchedule( self, "AlertFindDestination", MyTable )
-		pNew.bShutTheHellUp = math.random( 3 ) == 1 && !pSchedule.bShutTheHellUp || !!pSchedule.bShutTheHellUp
-		pNew.bInspectTheGround = math.random( 3 ) == 1 && !pSchedule.bInspectTheGround || !!pSchedule.bInspectTheGround
-		pNew.flInspectTheGround = math.random( 3 ) == 1 && ( math.random() * .5 ) || pSchedule.flInspectTheGround
+		ActorAlertTransferScheduleDataInternal( pSchedule, MyTable.SetSchedule( self, "AlertFindDestination", MyTable ) )
 		return
 	end
 
@@ -138,10 +144,7 @@ local function LookAround( self, pSchedule, MyTable )
 		coroutine.yield()
 	end
 
-	local pNew = MyTable.SetSchedule( self, "AlertFindDestination", MyTable )
-	pNew.bShutTheHellUp = math.random( 3 ) == 1 && !pSchedule.bShutTheHellUp || !!pSchedule.bShutTheHellUp
-	pNew.bInspectTheGround = math.random( 3 ) == 1 && !pSchedule.bInspectTheGround || !!pSchedule.bInspectTheGround
-	pNew.flInspectTheGround = math.random( 3 ) == 1 && ( math.random() * .5 ) || pSchedule.flInspectTheGround
+	ActorAlertTransferScheduleDataInternal( pSchedule, MyTable.SetSchedule( self, "AlertFindDestination", MyTable ) )
 end
 
 RegisterSchedule( "AlertLookAround", { Execute = function( self, pSchedule, MyTable )
@@ -156,9 +159,7 @@ RegisterSchedule( "AlertLookAround", { Execute = function( self, pSchedule, MyTa
 		pSchedule.aInitialFacing = aAngles
 	end
 
-	if pSchedule.bShutTheHellUp == nil then pSchedule.bShutTheHellUp = math.random( 2 ) == 1 end
-	if pSchedule.bInspectTheGround == nil then pSchedule.bInspectTheGround = math.random( 2 ) == 1 end
-	if pSchedule.flInspectTheGround == nil then pSchedule.flInspectTheGround = math.random() * .5 end
+	ActorAlertInitializeScheduleDataInternal( pSchedule )
 
 	if pSchedule.bShutTheHellUp then
 		local fHush = MyTable.GekkoChirpControllerHush
@@ -212,10 +213,7 @@ local function GoToDestination( self, pSchedule, MyTable )
 
 		local f = self:OBBMaxs()[ 1 ]
 		if self:GetPos():DistToSqr( vGoal ) <= f * f then
-			local pNew = MyTable.SetSchedule( self, "AlertLookAround", MyTable )
-			pNew.bShutTheHellUp = math.random( 3 ) == 1 && !pSchedule.bShutTheHellUp || !!pSchedule.bShutTheHellUp
-			pNew.bInspectTheGround = math.random( 3 ) == 1 && !pSchedule.bInspectTheGround || !!pSchedule.bInspectTheGround
-			pNew.flInspectTheGround = math.random( 3 ) == 1 && ( math.random() * .5 ) || pSchedule.flInspectTheGround
+			ActorAlertTransferScheduleDataInternal( pSchedule, MyTable.SetSchedule( self, "AlertLookAround", MyTable ) )
 			return
 		end
 
@@ -230,10 +228,7 @@ local function GoToDestination( self, pSchedule, MyTable )
 		coroutine.yield()
 	end
 
-	local pNew = MyTable.SetSchedule( self, "AlertLookAround", MyTable )
-	pNew.bShutTheHellUp = math.random( 3 ) == 1 && !pSchedule.bShutTheHellUp || !!pSchedule.bShutTheHellUp
-	pNew.bInspectTheGround = math.random( 3 ) == 1 && !pSchedule.bInspectTheGround || !!pSchedule.bInspectTheGround
-	pNew.flInspectTheGround = math.random( 3 ) == 1 && ( math.random() * .5 ) || pSchedule.flInspectTheGround
+	ActorAlertTransferScheduleDataInternal( pSchedule, MyTable.SetSchedule( self, "AlertLookAround", MyTable ) )
 end
 
 local function TellAlliesTheAreaIsClear( MyTable, EIdentifier )
@@ -255,9 +250,7 @@ RegisterSchedule( "AlertFindDestination", { Execute = function( self, pSchedule,
 	MyTable.vaAimTargetBody = nil
 	MyTable.vaAimTargetPose = nil
 
-	if pSchedule.bShutTheHellUp == nil then pSchedule.bShutTheHellUp = math.random( 2 ) == 1 end
-	if pSchedule.bInspectTheGround == nil then pSchedule.bInspectTheGround = math.random( 2 ) == 1 end
-	if pSchedule.flInspectTheGround == nil then pSchedule.flInspectTheGround = math.random() * .5 end
+	ActorAlertInitializeScheduleDataInternal( pSchedule )
 
 	if pSchedule.bShutTheHellUp then
 		local fHush = MyTable.GekkoChirpControllerHush

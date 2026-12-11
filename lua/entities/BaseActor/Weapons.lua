@@ -64,7 +64,6 @@ function ENT:SetActiveWeapon( wep, MyTable )
 	wep:SetLocalPos( vector_origin )
 	wep:SetLocalAngles( angle_zero )
 	wep:SetTransmitWithParent( true )
-	if wep.__SMOKE_GRENADE__ then MyTable.m_bHadSmokesLast = true end
 	MyTable.tWeapons[ wep ] = true
 	return wep
 end

@@ -58,9 +58,9 @@ RegisterSchedule( "IntimidationWalk", { Execute = function( self, pSchedule, MyT
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
-	if fMyCommonDistanceValue then
-		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
+	local fCommonDistanceValue = MyTable.CommonDistanceValue
+	if fCommonDistanceValue then
+		f = fCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -70,9 +70,9 @@ RegisterSchedule( "IntimidationWalk", { Execute = function( self, pSchedule, MyT
 		return
 	end
 
-	if !self:Visible( pEnemy ) then
+	if !self:Visible( pEnemy ) || math.random( 2 ) == 1 then
 		// TODO: Stacking up on hostiles
-		MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
+		MyTable.SetSchedule( self, math.random( 2 ) == 1 && "WeaponsPlatformStrut" || "WeaponsPlatformMelee", MyTable )
 	end
 
 	if fTauntOrExcrete( self, MyTable, pEnemy ) then return end
@@ -94,9 +94,9 @@ RegisterSchedule( "IntimidationWalkDramaticTurn", { Execute = function( self, pS
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
-	if fMyCommonDistanceValue then
-		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
+	local fCommonDistanceValue = MyTable.CommonDistanceValue
+	if fCommonDistanceValue then
+		f = fCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
@@ -185,9 +185,9 @@ RegisterSchedule( "IntimidationWalkInternal", { Execute = function( self, pSched
 	local pEnemy, pTrueEnemy = self:SetupEnemy( pEnemy )
 
 	local f
-	local fMyCommonDistanceValue = MyTable.MyCommonDistanceValue
-	if fMyCommonDistanceValue then
-		f = fMyCommonDistanceValue( self, MyTable ) * 1.25
+	local fCommonDistanceValue = MyTable.CommonDistanceValue
+	if fCommonDistanceValue then
+		f = fCommonDistanceValue( self, MyTable ) * 1.25
 	end
 	f = f || self:BoundingRadius()
 	f = f * f
