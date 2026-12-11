@@ -56,7 +56,7 @@ function ENT:RangeAttack()
 	self:WeaponPrimaryAttack() // NOT WeaponPrimaryVolley! // EDIT: Use Volley when we get a schedule...
 end
 
-// TODO: Use a schedule here?
+// TODO: Use a schedule here? And rework this dogshit
 function ENT:Behaviour()
 	local c = self:GetWeaponClipPrimary()
 	if c != -1 && c <= 0 then self:WeaponReload() return end
@@ -82,7 +82,7 @@ function ENT:Behaviour()
 			} ).Fraction <= self.flSuppressionTraceFraction then continue end
 			self.vaAimTargetPose = v
 			if !self:CanAttackHelper( pEnemy ) then return end
-			self:RangeAttack()
+			if !self.bHoldFire then self:RangeAttack() end
 			return
 		end
 		self.vaAimTargetPose = self:GetAngles()

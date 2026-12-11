@@ -9,8 +9,6 @@ local unpack = unpack
 local CurTime = CurTime
 
 function ENT:RangeAttack()
-	if self.bHoldFire then return end
-
 	self:WeaponPrimaryVolley()
 
 	self.flWeaponPrimaryVolleyTimeMin = 0
