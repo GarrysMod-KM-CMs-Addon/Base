@@ -208,12 +208,15 @@ function RotateBone( self, flFrameTime, pData, MyTable )
 		//	vDelta[ 2 ] = math.AngleDifference( aAngles[ 2 ], aShoot[ 2 ] )
 	end
 
-	local vVelocity = MyTable[ pData.sVelocity ]
-	vVelocity:Add( vDelta * ( MyTable[ pData.sOverrideStiffness ] || MyTable[ pData.sStiffness ] ) * flFrameTime )
-	vVelocity:Mul( math.exp( -( MyTable[ pData.sOverrideDamping ] || MyTable[ pData.sDamping ] ) * flFrameTime ) )
+	local sOverrideStiffness = pData.sOverrideStiffness
+	local sOverrideDamping = pData.sOverrideDamping
 
-	MyTable[ pData.sOverrideStiffness ] = nil
-	MyTable[ pData.sOverrideDamping ] = nil
+	local vVelocity = MyTable[ pData.sVelocity ]
+	vVelocity:Add( vDelta * ( MyTable[ sOverrideStiffness ] || MyTable[ pData.sStiffness ] ) * flFrameTime )
+	vVelocity:Mul( math.exp( -( MyTable[ sOverrideDamping ] || MyTable[ pData.sDamping ] ) * flFrameTime ) )
+
+	if sOverrideStiffness then MyTable[ sOverrideStiffness ] = nil end
+	if sOverrideDamping then MyTable[ sOverrideDamping ] = nil end
 
 	aBoneAngles[ 1 ] = aBoneAngles[ 1 ] + vVelocity[ 1 ] * flFrameTime
 	aBoneAngles[ 2 ] = aBoneAngles[ 2 ] + vVelocity[ 2 ] * flFrameTime

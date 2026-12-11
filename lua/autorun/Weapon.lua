@@ -9,18 +9,19 @@ local CEntity = FindMetaTable "Entity"
 local CEntity_FireBullets = CEntity.FireBullets
 local CEntity_EmitSound = CEntity.EmitSound
 
-local math = math
 local math_sin = math.sin
 local math_cos = math.cos
 local math_sqrt = math.sqrt
 local math_pi = math.pi
 local math_min = math.min
 local math_max = math.max
+local Rand = math.Rand
 
 local util_TraceLine = util.TraceLine
 local MASK_SHOT = MASK_SHOT
 
 local Vector = Vector
+
 local CVector = FindMetaTable "Vector"
 local CVector_Set = CVector.Set
 local CVector_Add = CVector.Add
@@ -92,6 +93,8 @@ function WeaponReverbIsOutside( vShoot, flRoomScale )
 	return flEstimatedVolume >= flRoomScale
 end
 
+local ents_Create = ents.Create
+
 function FireWeapon( pEntity, sTemplate, TEMPLATE )
 	local tWeaponData = pEntity.WEAPON_DATA_INTERNAL
 	if !tWeaponData then
@@ -107,13 +110,13 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 
 	if CurTime() <= ( tData.flNext || 0 ) then return end
 
-	local flDelay = TEMPLATE.Delay( pEntity, TEMPLATE )
+	local flDelay = TEMPLATE.Delay()
 	tData.flNext = CurTime() + flDelay
 
-	local dShoot = TEMPLATE.BarrelDirection( pEntity, TEMPLATE )
-	local vShoot = TEMPLATE.BarrelVector( pEntity, TEMPLATE )
+	local dShoot = TEMPLATE.BarrelDirection( pEntity )
+	local vShoot = TEMPLATE.BarrelVector( pEntity )
 
-	if !TEMPLATE.HasMuzzleFlashEffect || TEMPLATE.HasMuzzleFlashEffect( pEntity, TEMPLATE ) then
+	if !TEMPLATE.DoMuzzleFlash || TEMPLATE.DoMuzzleFlash() then
 		local pEffectData = EffectData()
 
 		pEffectData:SetEntity( pEntity )
@@ -125,21 +128,34 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 		pEffectData:SetAngles( dShoot:Angle() )
 		pEffectData:SetMagnitude( 1 / ( flDelay * math.Rand( .75, 1.25 ) ) )
 
-		util.Effect( TEMPLATE.MuzzleFlashEffect && TEMPLATE.MuzzleFlashEffect( pEntity, TEMPLATE ) || "MuzzleFlashGeneric", pEffectData )
+		util.Effect( TEMPLATE.MuzzleFlash && TEMPLATE.MuzzleFlash() || "MuzzleFlashGeneric", pEffectData )
 	end
 
-	vSpread[ 1 ] = TEMPLATE.SpreadX && TEMPLATE.SpreadX( pEntity, TEMPLATE ) || 0
-	vSpread[ 2 ] = TEMPLATE.SpreadY && TEMPLATE.SpreadY( pEntity, TEMPLATE ) || 0
+	local sProjectile = TEMPLATE.Projectile && TEMPLATE.Projectile()
+	if sProjectile then
+		local aShoot = dShoot:Angle()
+		dShoot = ( aShoot:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * ( TEMPLATE.SpreadX && TEMPLATE.SpreadX() || 0 ) * aShoot:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * ( TEMPLATE.SpreadY && TEMPLATE.SpreadY() || 0 ) * aShoot:Up() ):GetNormalized()
+		aShoot = dShoot:Angle()
 
-	pBullet.Attacker = pEntity
-	pBullet.Src = vShoot
-	pBullet.Dir = dShoot
-	pBullet.Damage = TEMPLATE.Damage && TEMPLATE.Damage( pEntity, TEMPLATE ) || 0
+		local pShell = ents_Create( sProjectile )
+		pShell:SetPos( vShoot )
+		pShell:SetAngles( aShoot )
+		pShell:SetOwner( pEntity )
+		pShell:Spawn()
+	else
+		vSpread[ 1 ] = TEMPLATE.SpreadX && TEMPLATE.SpreadX() || 0
+		vSpread[ 2 ] = TEMPLATE.SpreadY && TEMPLATE.SpreadY() || 0
 
-	CEntity_FireBullets( pEntity, pBullet )
+		pBullet.Attacker = pEntity
+		pBullet.Src = vShoot
+		pBullet.Dir = dShoot
+		pBullet.Damage = TEMPLATE.Damage && TEMPLATE.Damage() || 0
 
-	local sSound = TEMPLATE.Sound && TEMPLATE.Sound( pEntity, TEMPLATE )
-	local sAuto = TEMPLATE.SoundAuto && TEMPLATE.SoundAuto( pEntity, TEMPLATE )
+		CEntity_FireBullets( pEntity, pBullet )
+	end
+
+	local sSound = TEMPLATE.Sound && TEMPLATE.Sound()
+	local sAuto = TEMPLATE.SoundAuto && TEMPLATE.SoundAuto()
 	local flRoomScale = TEMPLATE.ReverbRoomScale && TEMPLATE.ReverbRoomScale()
 
 	if sSound && sAuto then
@@ -151,12 +167,11 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 
 	elseif sAuto then
 		if flRoomScale then pEntity.SOUND_JOBS = { "WeaponRecordReverb" } end
-		if sAuto then CEntity_EmitSound( pEntity, sAuto ) end
+		CEntity_EmitSound( pEntity, sAuto )
 
 	elseif sSound then
 		if flRoomScale then pEntity.SOUND_JOBS = { "WeaponRecordReverb" } end
-		local sSound = TEMPLATE.Sound && TEMPLATE.Sound( pEntity, TEMPLATE )
-		if sSound then CEntity_EmitSound( pEntity, sSound ) end
+		CEntity_EmitSound( pEntity, sSound )
 	end
 
 	if flRoomScale then

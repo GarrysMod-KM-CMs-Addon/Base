@@ -161,10 +161,12 @@ function SWEP:CalcView( ply, pos, ang )
 			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -11.25, 11.25 ), 0 )
 			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -11.25, 11.25 ), 0 )
 		else
-			flLerpSpeed = FRILerpRate( math_Clamp( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ), 0, 25 ) * random() * random() * random(), flFrameTime )
-	
-			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -11.25, 11.25 ), 0 )
-			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -22.5, 22.5 ), 0 )
+			flLerpSpeed = FRILerpRate( math_Clamp( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ), 0, 25 ) * random() * random() * random() * .25, flFrameTime )
+
+			local f = CurTime() > MyTable.flReloadTime && 11.25 || 1
+
+			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -f, f ), 0 )
+			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -15, 15 ), 0 )
 		end
 
 		WEAPON_SWAY_CAM[ 3 ] = Lerp( FRILerpRate( 7.5, flFrameTime ), math_Clamp( WEAPON_SWAY_CAM[ 3 ], -5, 5 ), 0 )
@@ -498,6 +500,8 @@ local tApplyRecoil = {
 
 		return flResultP * Lerp( flAimMultiplier, .04, 2 / 3 ), flResultY * Lerp( flAimMultiplier, .08, 2 / 3 ), flResultR
 	end,
+
+	[ WPN_SNIPER ] = function() return 0, 0, 0 end,
 
 	//	[ WPN_SUBMACHINEGUN ] = function( MyTable, flFrameTime, flAimMultiplier, ply, pos, ang )
 	//		local flDelay = min( MyTable.Primary_flDelay, .2 )

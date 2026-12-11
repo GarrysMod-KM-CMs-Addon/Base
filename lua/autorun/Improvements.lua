@@ -138,16 +138,6 @@ function SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
 	return pEnemy == pTrueEnemy && SimpleRelatedFilterDouble( self, pEnemy ) || SimpleRelatedFilterTriple( self, pEnemy, pTrueEnemy )
 end
 
-BIOLOGICAL_ONLY_DAMAGE_TYPES = {
-	[ DMG_POISON ] = true,
-	[ DMG_NERVEGAS ] = true,
-	[ DMG_PARALYZE ] = true,
-	[ DMG_RADIATION ] = true,
-	[ DMG_DROWN ] = true,
-	[ DMG_DROWNRECOVER ] = true
-	// No DMG_ACID, as armor does take damage from acid over time!
-}
-
 RunConsoleCommand( "sv_maxspeed", "999999" )
 RunConsoleCommand( "sv_maxvelocity", "999999" )
 RunConsoleCommand( "sv_stopspeed", "8" )
