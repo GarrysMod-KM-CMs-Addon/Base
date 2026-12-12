@@ -50,8 +50,10 @@ Also a good practice:
 	end
 */
 
+ENT.m_pFiringIsAllowed = {}
+
 ENT.tPreScheduleResetVariables = {}
-ENT.tPreScheduleResetVariables.m_bFiringIsAllowed = false
+ENT.tPreScheduleResetVariables.m_pFiringIsAllowed = {}
 ENT.tPreScheduleResetVariables.EDumbNPCState = NPC_STATE_IDLE
 ENT.tPreScheduleResetVariables.EScheduleState = ACTOR_STATE_IDLE
 
@@ -76,7 +78,14 @@ local function PreScheduleResetVariables( MyTable, t )
 			PreScheduleResetVariables( MyTable, v )
 			continue
 		end
-		MyTable[ k ] = Either( v == false, nil, v )
+
+		if v == false then
+			MyTable[ k ] = nil
+		elseif istable( v ) then
+			MyTable[ k ] = {}
+		else
+			MyTable[ k ] = v
+		end
 	end
 end
 

@@ -409,7 +409,7 @@ function ENT:Look( MyTable, bSystem )
 			if bNotClear || !TheirTable.__WEAPON__ || IsValid( CEntity_GetOwner( ent ) ) then
 				if TheirTable.__PROJECTILE__ ||
 				!TheirTable.__ACTOR_BULLSEYE__ &&
-				!MyTable.IsHateDisposition( self, ent ) ||
+				MyTable.Disposition( self, ent ) != D_HT ||
 				!MyTable.CanSee( self, ent ) then continue end
 			end
 		end
@@ -531,7 +531,7 @@ function ENT:Look( MyTable, bSystem )
 			if bNotClear || !TheirTable.__WEAPON__ || IsValid( CEntity_GetOwner( pEntity ) ) then
 				if TheirTable.__PROJECTILE__ ||
 				!TheirTable.__ACTOR_BULLSEYE__ &&
-				!MyTable.IsHateDisposition( self, pEntity ) ||
+				MyTable.Disposition( self, pEntity ) != D_HT ||
 				!MyTable.CanSee( self, pEntity ) then continue end
 			end
 		end

@@ -34,7 +34,7 @@ function ENT:PlaySequenceAndWait( sSequence, flSpeed, bDontReset, fFunction, bFo
 
 	fFunction = fFunction || fEmpty
 
-	local tSequenceEvents, tCurrentSequenceEvents = MyTable.tSequenceEvents, MyTable.m_tSequenceEvents
+	local SequenceEvents, tCurrenSequenceEvents = MyTable.SequenceEvents, MyTable.m_SequenceEvents
 	while CurTime() <= flEndTime do
 		if !bForce && MyTable.sCallMeInRunBehaviour != sSequence then break end
 
@@ -48,9 +48,9 @@ function ENT:PlaySequenceAndWait( sSequence, flSpeed, bDontReset, fFunction, bFo
 		pLocomotion:SetDesiredSpeed( 0 )
 		pLocomotion:Approach( self:GetPos(), 1 )
 
-		local tData = tSequenceEvents[ sSequence ]
+		local tData = SequenceEvents[ sSequence ]
 		if tData then
-			local flLastCycle = tCurrentSequenceEvents[ sSequence ] || 0
+			local flLastCycle = tCurrenSequenceEvents[ sSequence ] || 0
 			for flTime, fFunction in pairs( tData ) do
 				// Normal progression, passing the event time
 				if flCycle > flTime && flLastCycle <= flTime ||
@@ -59,7 +59,7 @@ function ENT:PlaySequenceAndWait( sSequence, flSpeed, bDontReset, fFunction, bFo
 				// The event was at the very end of the last loop
 				flCycle < flLastCycle && flLastCycle <= flTime then fFunction( self, MyTable, 1 ) end
 			end
-			tCurrentSequenceEvents[ sSequence ] = flCycle
+			tCurrenSequenceEvents[ sSequence ] = flCycle
 		end
 
 		if fFunction( self, flCycle ) then if !bDontReset then self:SetSequence( 0 ) end break end
@@ -102,7 +102,7 @@ function ENT:PlaySequenceAndMove( sSequence, flSpeed, bDontReset, fFunction, bFo
 	flPos = flPos || 1
 	flAng = flAng || 1
 
-	local tSequenceEvents, tCurrentSequenceEvents = MyTable.tSequenceEvents, MyTable.m_tSequenceEvents
+	local SequenceEvents, tCurrenSequenceEvents = MyTable.SequenceEvents, MyTable.m_SequenceEvents
 	while CurTime() <= flEndTime do
 		if !bForce && MyTable.sCallMeInRunBehaviour != sSequence then break end
 
@@ -144,14 +144,14 @@ function ENT:PlaySequenceAndMove( sSequence, flSpeed, bDontReset, fFunction, bFo
 			end
 		end
 
-		local tData = tSequenceEvents[ sSequence ]
+		local tData = SequenceEvents[ sSequence ]
 		if tData then
-			local flLastCycle = tCurrentSequenceEvents[ sSequence ] || 0
+			local flLastCycle = tCurrenSequenceEvents[ sSequence ] || 0
 			for flTime, fFunction in pairs( tData ) do
 				if bReverse && ( flCycle <= flTime && flLastCycle > flTime )
 				|| ( flCycle >= flTime && flLastCycle < flTime ) then fFunction( self, MyTable, 1 ) end
 			end
-			tCurrentSequenceEvents[ sSequence ] = flCycle
+			tCurrenSequenceEvents[ sSequence ] = flCycle
 		end
 
 		if fFunction( self, flCycle ) then if !bDontReset then self:SetSequence( 0 ) end break end
@@ -163,12 +163,12 @@ function ENT:PlaySequenceAndMove( sSequence, flSpeed, bDontReset, fFunction, bFo
 end
 
 ENT.tSequences = {}
-ENT.tSequenceEvents = {}
+ENT.SequenceEvents = {}
 ENT.tPromoteSequences = {}
 ENT.tInstantlyPromote = {}
 ENT.tLastSequenceData = {}
 
-ENT.m_tSequenceEvents = {}
+ENT.m_SequenceEvents = {}
 
 function ENT:PromoteSequence( sSequence, flSpeed, flWeight, fFunction, flInOverride, flOutSpeedOverride )
 	local MyTable = CEntity_GetTable( self )
@@ -235,7 +235,7 @@ function ENT:AnimationSystemTick( MyTable )
 
 	local flSpeed = MyTable.flAnimationLerpSpeed
 
-	local flFrameTime, tSequenceEvents, tCurrentSequenceEvents, bReached = MyTable.m_flFrameTime, MyTable.tSequenceEvents, MyTable.m_tSequenceEvents
+	local flFrameTime, SequenceEvents, tCurrenSequenceEvents, bReached = MyTable.m_flFrameTime, MyTable.SequenceEvents, MyTable.m_SequenceEvents
 	for sSequence, iLayer in pairs( tSequences ) do
 		local s = self:LookupSequence( sSequence )
 		if self:GetLayerSequence( iLayer ) != s then self:SetLayerSequence( iLayer, s ) end
@@ -273,13 +273,13 @@ function ENT:AnimationSystemTick( MyTable )
 		local tSequenceData = tLastSequenceData[ sSequence ]
 
 		local flCycle = self:GetLayerCycle( iLayer )
-		local flLastCycle = tCurrentSequenceEvents[ sSequence ] || 0
+		local flLastCycle = tCurrenSequenceEvents[ sSequence ] || 0
 
 		local flWeight = self:GetLayerWeight( iLayer ) * tSequenceData[ 4 ] / flTotalWeight
 
 		tSequenceData[ 3 ]( self, MyTable, flWeight, iLayer, flLastCycle, flCycle )
 
-		local tData = tSequenceEvents[ sSequence ]
+		local tData = SequenceEvents[ sSequence ]
 		if tData then
 			for flTime, fFunction in pairs( tData ) do
 				// Normal progression, passing the event time
@@ -291,7 +291,7 @@ function ENT:AnimationSystemTick( MyTable )
 			end
 		end
 
-		tCurrentSequenceEvents[ sSequence ] = flCycle
+		tCurrenSequenceEvents[ sSequence ] = flCycle
 	end
 
 	if bReached then

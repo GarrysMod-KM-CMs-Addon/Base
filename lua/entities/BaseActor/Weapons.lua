@@ -191,7 +191,7 @@ function ENT:WeaponPrimaryVolley( MyTable )
 	end
 
 	if CurTime() <= MyTable.flWeaponPrimaryVolleyTime && CurTime() > MyTable.flWeaponPrimaryVolleyNonAutomaticDelay && MyTable.WeaponPrimaryAttack( self, MyTable ) then
-		MyTable.m_bFiringIsAllowed = true
+		MyTable.m_pFiringIsAllowed.Weapon = true
 	end
 end
 

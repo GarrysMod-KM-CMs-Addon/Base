@@ -82,13 +82,13 @@ local D_HT = D_HT
 function ENT:Disposition( pEntity )
 	if pEntity == self then return D_LI end
 
-	if !IsValid( pEntity ) || pEntity.__ALARM__ || pEntity.__PROJECTILE__ then return D_NU end
+	if !IsValid( pEntity ) || pEntity.__ALARM__ || pEntity.__PROJECTILE__ || pEntity:IsWeapon() then return D_NU end
 
 	if pEntity.__ACTOR_BULLSEYE__ then return pEntity.Owner == self && D_HT || D_NU end
 
 	if pEntity:IsPlayer() && ai_ignoreplayers:GetInt() == 1 then return D_NU end
 
-	if pEntity:IsWeapon() && IsValid( pEntity:GetOwner() ) && pEntity:GetOwner() != pEntity then return self:Disposition( pEntity:GetOwner() ) end
+	if IsValid( pEntity:GetOwner() ) && pEntity:GetOwner() != pEntity then return self:Disposition( pEntity:GetOwner() ) end
 
 	local fClassify = pEntity.Classify || pEntity.GetNPCClass
 
@@ -122,5 +122,3 @@ function ENT:WillAttackFirst( ent )
 	end
 	return true
 end
-
-function ENT:IsHateDisposition( ent ) local d = self:Disposition( ent ) return d == D_HT || d == D_FR end

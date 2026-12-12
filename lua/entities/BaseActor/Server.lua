@@ -56,7 +56,7 @@ local coroutine_resume = coroutine.resume
 
 ENT.flLastCall = 0
 function ENT:RapidFireCode( MyTable )
-	if MyTable.m_bFiringIsAllowed then
+	if MyTable.m_pFiringIsAllowed.Weapon then
 		MyTable.WeaponPrimaryAttack( self, MyTable )
 
 		local pWeapon = MyTable.Weapon
@@ -208,103 +208,12 @@ ENT.ELastHitGroup = HITGROUP_GENERIC
 function ENT:LastHitGroup() return self.ELastHitGroup end
 function ENT:SetLastHitGroup( i ) self.ELastHitGroup = i || HITGROUP_GENERIC end
 
-ENT.bBoneCrunchSounds = true
+function ENT:OnCreateRagdoll( pRagdoll ) pRagdoll.bNoBoneCrunchSounds = self.bNoBoneCrunchSounds end
 
-function ENT:OnCreateRagdoll( pRagdoll )
-	pRagdoll.bBoneCrunchSounds = self.bBoneCrunchSounds
-end
-
-local math_Rand = math.Rand
-local util_Decal = util.Decal
-function ENT:BloodSplatter( dDamage )
+function ENT:BloodSplatter( pDamage )
 	if ( self.GAME_ERagdollBloodColor || self:GetBloodColor() ) != BLOOD_COLOR_RED then return end
 
-	local bFallDamage = dDamage:IsDamageType( DMG_CRUSH )
-
-	if bFallDamage && self.bBoneCrunchSounds then
-		if dDamage:GetDamage() > 30 then
-			if dDamage:GetDamage() > 50 then
-				self:EmitSound "BoneFleshyBreakQ"
-				self:EmitSound "BoneFleshyCrackQ"
-			else self:EmitSound "BoneFleshyBreak" end
-		elseif dDamage:GetDamage() > 5 then
-			if dDamage:GetDamageForce():Length() > 800 then
-				self:EmitSound "BoneFleshyCrackQ"
-				self:EmitSound "BoneFleshyCrackQ"
-			else self:EmitSound "BoneFleshyCrack" end
-		end
-	end
-
-	local flBlood = self:GetNW2Float( "GAME_flBlood", 1 )
-	// Do not do this. IRL bodies are messy and can almost never be fully drained.
-	//	if flBlood <= 0 then return end
-
-	local MyTable = CEntity_GetTable( self )
-
-	local vForce = dDamage:GetDamageForce()
-	local vDamage = dDamage:GetDamagePosition()
-	local vNearest = self:NearestPoint( vDamage )
-
-	if vForce == vector_origin then
-		if vDamage != vector_origin then
-			vForce = ( vNearest - vDamage ):GetNormalized()
-		end
-	end
-
-	if vDamage != vector_origin then
-		local pEffectData = EffectData()
-		pEffectData:SetOrigin( vNearest )
-		pEffectData:SetNormal( -vForce )
-		pEffectData:SetFlags( 3 )
-		pEffectData:SetColor( 0 )
-		pEffectData:SetScale( 4 )
-		util.Effect( "BloodSpray", pEffectData )
-
-		local pEffectData = EffectData()
-		pEffectData:SetOrigin( vNearest )
-		pEffectData:SetNormal( -vForce )
-		util.Effect( "BloodImpact", pEffectData )
-	end
-
-	local flHolyShitMultiplier, flMaxHealth, flSpread
-
-	if bFallDamage then
-		flSpread = .75
-		flHolyShitMultiplier = 2 + flBlood
-		flMaxHealth = ( self.GAME_flOldMaxHealth || self:GetMaxHealth() ) * .5
-	else
-		flSpread = .5
-		flHolyShitMultiplier = .5 + flBlood * .5
-		flMaxHealth = self.GAME_flOldMaxHealth || self:GetMaxHealth()
-	end
-
-	local flForce = math.Clamp( dDamage:GetDamage() / flMaxHealth, 1, 4 ) * 16
-	vForce:Normalize()
-	local vPosition = dDamage:GetDamagePosition()
-	local aAim = vForce:Angle()
-
-	local f = math.Clamp( dDamage:GetDamage() / flMaxHealth, 1, 4 ) * math_Rand( 1, 2 ) * flHolyShitMultiplier
-	if f < 1 then
-		if math_Rand( 0, 1 / f ) <= 1 then
-			util_Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * .2 * aAim:Up() ):GetNormalized() * flForce * math_Rand( .5, 1 ), self )
-		end
-	else
-		for i = 0, f do
-			util_Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * .2 * aAim:Up() ):GetNormalized() * flForce * math_Rand( .5, 1 ), self )
-		end
-	end
-
-	//	flForce = flForce * .5
-	//	local f = math.Clamp( dDamage:GetDamage() / flMaxHealth, 0, 4 ) * math_Rand( 1, 2 ) * flHolyShitMultiplier
-	if f < 1 then
-		if math_Rand( 0, 1 / f ) <= 1 then
-			util_Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * .2 * aAim:Up() ):GetNormalized() * flForce * math_Rand( .5, 1 ), self )
-		end
-	else
-		for i = 0, f do
-			util_Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) * .2 * aAim:Up() ):GetNormalized() * flForce * math_Rand( .5, 1 ), self )
-		end
-	end
+	RED_BLOOD_SPLATTER( self, pDamage )
 end
 
 local math_max = math.max

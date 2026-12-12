@@ -41,7 +41,6 @@ RegisterSchedule( "PlantToShoot", {
 			}
 
 			if tr.Hit then
-				// enemy in the fricking way!!! (sponsored by filian.coom)
 				local pEntity = tr.Entity
 				if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
 					pSchedule.flTimer = random() * random() * 2
@@ -52,7 +51,36 @@ RegisterSchedule( "PlantToShoot", {
 				MyTable.vaAimTargetPose = vEnemy
 				if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
 					MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
+					return
 				end
+			end
+		end
+
+		if random() <= .1 * MyTable.m_flFrameTime then
+			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+
+			local tr = TraceLine {
+				start = MyTable.GetShootPos( self ),
+				endpos = vEnemy,
+				mask = MASK_SHOT_HULL,
+				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+			}
+
+			if !tr.Hit then
+				local tValid, iValid = {}, 0
+	
+				for sAction, pAction in pairs( MyTable.Dodge ) do
+					if sAction == "BaseClass" then continue end
+					table.insert( tValid, { pAction.Perform, math.Rand( pAction.MinimumSpeed(), pAction.MaximumSpeed() ) } )
+					iValid = iValid + 1
+				end
+	
+				if iValid > 0 then
+					local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
+					fAction( self, MyTable, flMultiplier )
+				end
+	
+				return
 			end
 		end
 
@@ -89,6 +117,37 @@ RegisterSchedule( "PlantToShootPlant", {
 
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 
+		if !pSchedule.bPreDodged then
+			pSchedule.bPreDodged = true
+			if random() <= .2 then
+				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+	
+				local tr = TraceLine {
+					start = MyTable.GetShootPos( self ),
+					endpos = vEnemy,
+					mask = MASK_SHOT_HULL,
+					filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+				}
+	
+				if !tr.Hit then
+					local tValid, iValid = {}, 0
+		
+					for sAction, pAction in pairs( MyTable.Dodge ) do
+						if sAction == "BaseClass" then continue end
+						table.insert( tValid, { pAction.Perform, math.Rand( pAction.MinimumSpeed(), pAction.MaximumSpeed() ) } )
+						iValid = iValid + 1
+					end
+		
+					if iValid > 0 then
+						local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
+						fAction( self, MyTable, flMultiplier )
+					end
+		
+					return
+				end
+			end
+		end
+
 		if !pSchedule.bInitialized then
 			pSchedule.bInitialized = true
 
@@ -111,7 +170,7 @@ RegisterSchedule( "PlantToShootPlant", {
 			if tr.Hit then
 				local pEntity = tr.Entity
 				if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
-					pSchedule.bEnemyInTheFrickingWay = true // this variable was sponsored by filian.coom
+					pSchedule.bEnemyInTheFrickingWay = true
 					pSchedule.bDone = true
 				end
 
@@ -142,6 +201,41 @@ RegisterSchedule( "PlantToShootPlant", {
 		end
 
 		if coroutine_status( pCoroutine ) == "dead" then
+			local EDefense, flOptional = MyTable.HandleDefense( self, MyTable )
+			if EDefense >= DEF_NO_ACTION_NEEDED then
+				if EDefense == DEF_DONT_ADVANCE_TO_RANGE then
+					// TODO: Handle this, duh xD
+				else return end
+			end
+
+			if random() <= .2 then
+				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+	
+				local tr = TraceLine {
+					start = MyTable.GetShootPos( self ),
+					endpos = vEnemy,
+					mask = MASK_SHOT_HULL,
+					filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+				}
+	
+				if !tr.Hit then
+					local tValid, iValid = {}, 0
+		
+					for sAction, pAction in pairs( MyTable.Dodge ) do
+						if sAction == "BaseClass" then continue end
+						table.insert( tValid, { pAction.Perform, math.Rand( pAction.MinimumSpeed(), pAction.MaximumSpeed() ) } )
+						iValid = iValid + 1
+					end
+		
+					if iValid > 0 then
+						local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
+						fAction( self, MyTable, flMultiplier )
+					end
+		
+					return
+				end
+			end
+
 			local pSchedule = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
 			if MyTable.bEnemyInTheFrickingWay then pSchedule.flTimer = ( 1 - random() * random() ) * 2 end
 			return
