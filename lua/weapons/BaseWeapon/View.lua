@@ -161,7 +161,7 @@ function SWEP:CalcView( ply, pos, ang )
 			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -11.25, 11.25 ), 0 )
 			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -11.25, 11.25 ), 0 )
 		else
-			flLerpSpeed = FRILerpRate( math_Clamp( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ), 0, 25 ) * random() * random() * random() * .25, flFrameTime )
+			flLerpSpeed = FRILerpRate( math_Clamp( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ), 0, 25 ) * random() * random() * .25, flFrameTime )
 
 			local f = CurTime() > MyTable.flReloadTime && 11.25 || 1
 

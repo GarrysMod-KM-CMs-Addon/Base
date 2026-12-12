@@ -501,42 +501,49 @@ local cvPersist = GetConVar "sbox_persist"
 
 hook.Add( "PhysgunPickup", "GameImprovements", function() return true end )
 
-hook.Add( "EntityTakeDamage", "GameImprovements", function( pEntity, dDamage )
+hook.Add( "EntityTakeDamage", "GameImprovements", function( pEntity, pDamage )
 	// Bloodloss only works on players for now, so see PlayerHurt for bloodloss code
 
-	if pEntity:GetNW2Bool "GAME_bControlling" then dDamage:ScaleDamage( 0 ) return end
+	if pEntity:GetNW2Bool "GAME_bControlling" then pDamage:ScaleDamage( 0 ) return end
 
-	if dDamage:GetDamageForce() == vector_origin then dDamage:SetDamageForce( Vector( 0, 0, 1 ) ) end
+	if pDamage:GetDamageForce() == vector_origin then pDamage:SetDamageForce( Vector( 0, 0, 1 ) ) end
 
-	local pInflictor = dDamage:GetInflictor()
+	local pInflictor = pDamage:GetInflictor()
 	if IsValid( pInflictor ) then
 		local f = pInflictor.GAME_OnHurtSomething
-		if f && f( pInflictor, pEntity, dDamage ) then return true end
-		if pInflictor.GetEnemy && IsValid( pInflictor:GetEnemy() ) && dDamage:GetDamage() >= 1 then pInflictor.GAME_bHurtEnemy = true end
+		if f && f( pInflictor, pEntity, pDamage ) then return true end
+		if pInflictor.GetEnemy && IsValid( pInflictor:GetEnemy() ) && pDamage:GetDamage() >= 1 then pInflictor.GAME_bHurtEnemy = true end
 	end
 
-	local at = dDamage:GetAttacker()
+	local at = pDamage:GetAttacker()
 	if IsValid( at ) then
 		local f = at.GAME_OnHurtSomething
-		if f && f( at, pEntity, dDamage ) then return true end
-		if at.GetEnemy && IsValid( at:GetEnemy() ) && dDamage:GetDamage() >= 1 then at.GAME_bHurtEnemy = true end
+		if f && f( at, pEntity, pDamage ) then return true end
+		if at.GetEnemy && IsValid( at:GetEnemy() ) && pDamage:GetDamage() >= 1 then at.GAME_bHurtEnemy = true end
 	end
 
 	if pEntity:IsPlayer() then
-		AddVelocity( pEntity, dDamage:GetDamageForce() / pEntity:GetPhysicsObject():GetMass() )
-		CallPlayerClassHook( pEntity, "OnTakeDamage", dDamage )
+		AddVelocity( pEntity, pDamage:GetDamageForce() / pEntity:GetPhysicsObject():GetMass() )
+		CallPlayerClassHook( pEntity, "OnTakeDamage", pDamage )
+		RED_BLOOD_SPLATTER( pEntity, pDamage )
+
+		// This only exists because fuck Source Engine hardcoding damage FX
+		// Never do that guys
+		// Write future proof code
+		// Please
+		if pDamage:IsDamageType( DMG_PLASMA ) then
+			pDamage:SetDamageType( DMG_ENERGYBEAM )
+		end
+	elseif pEntity:GetClass() == "prop_ragdoll" && pEntity.GAME_flOldMaxHealth then
+		pEntity:SetNW2Float( "GAME_flBleeding", min( pEntity.GAME_flMaxBleedingPerHit || MAX_BLEEDING_PER_HIT, pEntity:GetNW2Float( "GAME_flBleeding", 0 ) +
+		pDamage:GetDamage() / ( pEntity.GAME_flOldMaxHealth * 112 ) ) )
 	end
 
 	local fBloodSplatter = pEntity.BloodSplatter
-	if fBloodSplatter then fBloodSplatter( pEntity, dDamage ) end
-
-	if pEntity:GetClass() == "prop_ragdoll" && pEntity.GAME_flOldMaxHealth then
-		pEntity:SetNW2Float( "GAME_flBleeding", min( pEntity.GAME_flMaxBleedingPerHit || MAX_BLEEDING_PER_HIT, pEntity:GetNW2Float( "GAME_flBleeding", 0 ) +
-		dDamage:GetDamage() / ( pEntity.GAME_flOldMaxHealth * 112 ) ) )
-	end
+	if fBloodSplatter then fBloodSplatter( pEntity, pDamage ) end
 
 	if pEntity.__WEAPON__ then
-		local flHealth = pEntity:Health() - dDamage:GetDamage()
+		local flHealth = pEntity:Health() - pDamage:GetDamage()
 		pEntity:SetHealth( flHealth )
 		if flHealth <= 0 then pEntity:Remove() end
 	end
@@ -613,7 +620,7 @@ ENTITY_BY_CLASS.prop_ragdoll = function( pEntity )
 			v:Add( pEntity:OBBCenter() )
 			for i = 1, random( 2 ) do util_Decal( "Blood", v, v + VectorRand():GetNormalized() * ( pEntity.GAME_flBoundingRadiusAtDeath || pEntity:BoundingRadius() ) * 3, pEntity ) end
 			pEntity.GAME_flBleedTimeLeft = 1
-		else pEntity.GAME_flBleedTimeLeft = flTimeLeft - f * 128 * Rand( .9, 1.1 ) * FrameTime() end
+		else pEntity.GAME_flBleedTimeLeft = flTimeLeft - f * 112 * Rand( .9, 1.1 ) * FrameTime() end
 	end
 
 	// We cannot regenerate blood if we're dead!

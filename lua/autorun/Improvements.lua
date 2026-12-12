@@ -101,6 +101,125 @@ function CopyMeleeData( EntityTableTo, EntityTableFrom )
 	EntityTableTo.MELEE_bCharge = EntityTableFrom.MELEE_bCharge
 end
 
+sound.Add {
+	name = "Flesh.BulletImpact",
+	sound = "ambient/_period.wav",
+	level = 0
+}
+
+sound.Add {
+	name = "RedBloodSplat",
+	channel = CHAN_STATIC,
+	sound = {
+		"RedBloodSplat1.wav",
+		"RedBloodSplat2.wav",
+		"RedBloodSplat3.wav",
+		"RedBloodSplat4.wav",
+		"RedBloodSplat5.wav",
+		"RedBloodSplat6.wav"
+	},
+	level = 85,
+	pitch = { 75, 125 },
+	volume = .5
+}
+
+sound.Add {
+	name = "RedBloodPlasma",
+	channel = CHAN_STATIC,
+	sound = { "ambient/fire/gascan_ignite1.wav", "ambient/fire/ignite.wav" },
+	level = 95,
+	pitch = { 160, 170 }
+}
+
+local Rand = math.Rand
+local Decal = util.Decal
+
+function RED_BLOOD_SPLATTER( self, pDamage )
+	local bFallDamage = pDamage:IsDamageType( DMG_CRUSH )
+
+	if bFallDamage && !self.bNoBoneCrunchSounds then
+		if pDamage:GetDamage() > 30 then
+			if pDamage:GetDamage() > 50 then
+				self:EmitSound "BoneFleshyBreakQ"
+				self:EmitSound "BoneFleshyCrackQ"
+			else self:EmitSound "BoneFleshyBreak" end
+		elseif pDamage:GetDamage() > 5 then
+			if pDamage:GetDamageForce():Length() > 800 then
+				self:EmitSound "BoneFleshyCrackQ"
+				self:EmitSound "BoneFleshyCrackQ"
+			else self:EmitSound "BoneFleshyCrack" end
+		end
+	end
+
+	local bBullet = pDamage:IsBulletDamage()
+	local bPlasma = pDamage:IsDamageType( DMG_PLASMA )
+	if bBullet || bPlasma then self:EmitSound "RedBloodSplat" end
+	if bPlasma then self:EmitSound "RedBloodPlasma" end
+
+	local flBlood = self:GetNW2Float( "GAME_flBlood", 1 )
+	// Do not do this. IRL bodies are messy and can almost never be fully drained.
+	//	if flBlood <= 0 then return end
+
+	local MyTable = CEntity_GetTable( self )
+
+	local vForce = pDamage:GetDamageForce()
+	local vDamage = pDamage:GetDamagePosition()
+	local vNearest = self:NearestPoint( vDamage )
+
+	if vForce == vector_origin then
+		if vDamage != vector_origin then
+			vForce = ( vNearest - vDamage ):GetNormalized()
+		end
+	end
+
+	if bBullet && vDamage != vector_origin then
+		local pEffectData = EffectData()
+		pEffectData:SetOrigin( vNearest )
+		pEffectData:SetNormal( -vForce )
+		util.Effect( "RedBloodGSW", pEffectData )
+	end
+
+	local flHolyShitMultiplier, flMaxHealth, flSpread
+
+	if bFallDamage then
+		flSpread = .75
+		flHolyShitMultiplier = 2 + flBlood
+		flMaxHealth = ( self.GAME_flOldMaxHealth || self:GetMaxHealth() ) * .5
+	else
+		flSpread = .5
+		flHolyShitMultiplier = .5 + flBlood * .5
+		flMaxHealth = self.GAME_flOldMaxHealth || self:GetMaxHealth()
+	end
+
+	local flForce = math.Clamp( pDamage:GetDamage() / flMaxHealth, 1, 3 ) * 448
+	vForce:Normalize()
+	local vPosition = pDamage:GetDamagePosition()
+	local aAim = vForce:Angle()
+
+	local f = math.Clamp( pDamage:GetDamage() / flMaxHealth, 2 / 3, 4 ) * Rand( 1, 2 ) * flHolyShitMultiplier
+	if f < 1 then
+		if Rand( 0, 1 / f ) <= 1 then
+			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+		end
+	else
+		for i = 0, f do
+			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+		end
+	end
+
+	flSpread = flSpread ^ .25
+	flForce = flForce * 1.5
+	if f < 1 then
+		if Rand( 0, 1 / f ) <= 1 then
+			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+		end
+	else
+		for i = 0, f do
+			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+		end
+	end
+end
+
 local IsValid = IsValid
 local insert = table.insert
 

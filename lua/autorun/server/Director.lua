@@ -143,7 +143,7 @@ hook.Add( "Tick", "Director", function()
 						util_Decal( "Blood", v, v + d * f, ply )
 					end
 					PlyTable.GAME_flBleedTimeLeft = 1
-				else PlyTable.GAME_flBleedTimeLeft = flTimeLeft - f * 128 * math_Rand( .9, 1.1 ) * FrameTime() end
+				else PlyTable.GAME_flBleedTimeLeft = flTimeLeft - f * 112 * math_Rand( .9, 1.1 ) * FrameTime() end
 			end
 
 			ply:SetNW2Float( "GAME_flBleeding", math_Clamp( f - .00005 * FrameTime(), 0, 1 ) )
