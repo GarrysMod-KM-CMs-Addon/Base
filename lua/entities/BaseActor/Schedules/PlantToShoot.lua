@@ -25,7 +25,7 @@ RegisterSchedule( "PlantToShoot", {
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 
 		if !pSchedule.flTimer then
-			pSchedule.flTimer = random() * random() * 3
+			pSchedule.flTimer = random() * random() ^ 1.5 * 3
 		end
 
 		pSchedule.flTimer = max( 0, pSchedule.flTimer - MyTable.m_flFrameTime )
@@ -43,20 +43,20 @@ RegisterSchedule( "PlantToShoot", {
 			if tr.Hit then
 				local pEntity = tr.Entity
 				if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
-					pSchedule.flTimer = random() * random() * 2
-				else pSchedule.flTimer = random() * random() * 1.5 end
+					pSchedule.flTimer = random() * random() ^ 1.5 * 2
+				else pSchedule.flTimer = random() * random() ^ 1.5 * 1.5 end
 
 			else
 				MyTable.vaAimTargetBody = vEnemy
 				MyTable.vaAimTargetPose = vEnemy
 				if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
-					MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
+					MyTable.SetSchedule( self, "PlantToShootPlant", MyTable ).bDodged = pSchedule.bDodged
 					return
 				end
 			end
 		end
 
-		if random() <= .1 * MyTable.m_flFrameTime then
+		if !pSchedule.bDodged && random() <= .1 * MyTable.m_flFrameTime then
 			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 
 			local tr = TraceLine {
@@ -67,6 +67,8 @@ RegisterSchedule( "PlantToShoot", {
 			}
 
 			if !tr.Hit then
+				pSchedule.bDodged = true
+
 				local tValid, iValid = {}, 0
 	
 				for sAction, pAction in pairs( MyTable.Dodge ) do
@@ -78,6 +80,13 @@ RegisterSchedule( "PlantToShoot", {
 				if iValid > 0 then
 					local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
 					fAction( self, MyTable, flMultiplier )
+				end
+
+				MyTable.vaAimTargetBody = vEnemy
+				MyTable.vaAimTargetPose = vEnemy
+				if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
+					MyTable.SetSchedule( self, "PlantToShootPlant", MyTable ).bDodged = pSchedule.bDodged
+					return
 				end
 	
 				return
@@ -117,9 +126,9 @@ RegisterSchedule( "PlantToShootPlant", {
 
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 
-		if !pSchedule.bPreDodged then
+		if !pSchedule.bDodged && !pSchedule.bPreDodged then
 			pSchedule.bPreDodged = true
-			if random() <= .2 then
+			if random() <= 1 / 3 then
 				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 	
 				local tr = TraceLine {
@@ -154,8 +163,8 @@ RegisterSchedule( "PlantToShootPlant", {
 			pSchedule.flSuppressTimer = 0
 			pSchedule.flTargetTimer = 0
 
-			pSchedule.flSuppressTarget = ( random() * random() * random() ) ^ 1.3 * 30
-			pSchedule.flTargetTarget = ( random() * random() * random() ) ^ 1.3 * 30
+			pSchedule.flSuppressTarget = 30 * random() * random() * random() * random()
+			pSchedule.flTargetTarget = 30 * random() * random() * random() * random()
 		end
 
 		// TODO: Try to get out of shooting if we need to dodge
@@ -208,7 +217,11 @@ RegisterSchedule( "PlantToShootPlant", {
 				else return end
 			end
 
-			if random() <= .2 then
+			pSchedule.bDodged = nil
+
+			if random() <= 1 / 3 then
+				pSchedule.bDodged = true
+
 				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 	
 				local tr = TraceLine {
@@ -236,8 +249,9 @@ RegisterSchedule( "PlantToShootPlant", {
 				end
 			end
 
-			local pSchedule = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
-			if MyTable.bEnemyInTheFrickingWay then pSchedule.flTimer = ( 1 - random() * random() ) * 2 end
+			local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
+			pNew.bDodged = pSchedule.bDodged
+			if MyTable.bEnemyInTheFrickingWay then pNew.flTimer = ( 1 - random() * random() ) * 2 end
 			return
 		end
 

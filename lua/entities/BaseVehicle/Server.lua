@@ -3,96 +3,64 @@ ENT.flMass = 1
 ENT.flBuoyancy = 0
 ENT.flExitTime = 0
 
-function ENT:Move( vDirection, flSpeed ) end
-function ENT:Stay() end
-function ENT:Turn( vDirection ) end
-function ENT:TurnLeft() end
-function ENT:TurnRight() end
-function ENT:AimWeapon( vAim ) end // Global vector, NOT direction. Can sometimes be an Angle, because yes.
-function ENT:MachineGunWeaponCanHit( v, pClear ) end
-function ENT:MachineGunWeaponHits( v, pClear ) end
-function ENT:FireMachineGunWeapon() end
-function ENT:GetShootPos() end
-function ENT:GetForwardDirection() return self:GetForward() end
-
-local __VEHICLE_TABLE_LOCAL__ = __VEHICLE_TABLE__
-local bit_band = bit.band
-function ENT:Initialize()
-	local f = self.TRAVERSES
-	if bit_band( f, TRAVERSES_WATER ) != 0 then __VEHICLE_TABLE_LOCAL__[ TRAVERSES_WATER ][ self ] = true end
-	if bit_band( f, TRAVERSES_GROUND ) != 0 then __VEHICLE_TABLE_LOCAL__[ TRAVERSES_GROUND ][ self ] = true end
-	if bit_band( f, TRAVERSES_AIR ) != 0 then __VEHICLE_TABLE_LOCAL__[ TRAVERSES_AIR ][ self ] = true end
-end
-hook.Add( "Think", "BaseVehicle", function()
-	local t = {}
-	for cat, tbl in pairs( __VEHICLE_TABLE_LOCAL__ ) do
-		t[ cat ] = {}
-		for ent in pairs( tbl ) do
-			if IsValid( ent ) && bit_band( ent.TRAVERSES, cat ) != 0 then
-				t[ cat ][ ent ] = true
-			end
-		end
-	end
-	__VEHICLE_TABLE__ = t
-	__VEHICLE_TABLE_LOCAL__ = __VEHICLE_TABLE__
-end )
-
-function ENT:Use( ply )
-	if CurTime() <= self.flExitTime || IsValid( self.pDriver ) || !ply:IsPlayer() then return end
-	self:EnterVehicle( ply )
-	self.bDriverHoldingUse = true
-end
-
-function ENT:EnterVehicle( pDriver )
-	self.pDriver = pDriver
-	pDriver.GAME_pVehicle = self
-	if pDriver:IsPlayer() then pDriver:SetNW2Entity( "GAME_pVehicle", self ) end
-end
-
-ENT.flExitDistance = 64
-
-local util_TraceHull = util.TraceHull
-function ENT:ExitVehicle( pDriver )
-	local v = self:GetPos() + self:OBBCenter() - self:GetForward() * self.flExitDistance * self:GetModelScale()
-	if util_TraceHull( {
-		start = self:GetPos() + self:OBBCenter(),
-		endpos = v,
-		mask = MASK_SOLID,
-		filter = { self, pDriver },
-		mins = pDriver:OBBMins(),
-		maxs = pDriver:OBBMaxs()
-	} ).Hit then return end
-	if pDriver:IsPlayer() then pDriver:SetNW2Entity "GAME_pVehicle" end
-	pDriver.GAME_pVehicle = nil
-	pDriver:SetParent( NULL )
-	pDriver:SetPos( v )
-	local a = pDriver:GetAngles()
-	a.p = 0
-	a.r = 0
-	pDriver:SetAngles( a )
-	self.pDriver = nil
-	self.flExitTime = CurTime() + 1
-	return true
-end
+ENT.pSeats = {}
 
 ENT.AutomaticFrameAdvance = true
 
-function ENT:Tick() end
-function ENT:PlayerControls( ply, cmd ) end
+function ENT:SelectEnterSeat( pPlayer ) end
 
-local IsValid = IsValid
+function ENT:Initialize()
+	self:SetUseType( SIMPLE_USE )
+end
+
+function ENT:PlayerControls( pPlayer, pCommand )
+	
+end
+
 function ENT:Think()
-	local p = self:GetPhysicsObject()
-	if IsValid( p ) then
-		p:SetMass( self.flMass )
-		p:SetBuoyancyRatio( self.flBuoyancy )
+	for sSeat, pSeat in pairs( self.pSeats ) do
+		local pUser = pSeat.pUser
+		if !IsValid( pUser ) then continue end
+		pUser:SetNW2Entity( "GAME_pVehicle", self )
+		pUser:SetNW2String( "GAME_sSeat", sSeat )
+		pUser:SetParent( self )
+		// TODO: Does this even properly work lmao
+		pUser:SetLocalPos( pSeat.vSeat )
+		pUser:SetLocalAngles( pSeat.aSeat || angle_zero )
 	end
-	local pDriver = self.pDriver
-	if IsValid( pDriver ) then
-		pDriver:SetLocalPos( self:GetSeatPosition() )
-		pDriver:SetLocalAngles( self:GetSeatAngle() )
-		if pDriver:GetParent() != self then pDriver:SetParent( self ) end
-	end
+
 	self:NextThink( CurTime() )
 	return true
+end
+
+function ENT:Use( _, pPlayer )
+	if !pPlayer:IsPlayer() then return end
+
+	if IsValid( pPlayer:GetNW2Entity "GAME_pVehicle" ) then return end
+
+	local sSeat = self:SelectEnterSeat( pPlayer )
+
+	if !sSeat then
+		pPlayer:SendLua [[chat.AddText(Color(255,0,0),language.GetPhrase"VehicleFull")]]
+		return
+	end
+
+	self:EnterVehicle( pPlayer, sSeat )
+end
+
+function ENT:EnterVehicle( pUser, sSeat )
+	local pSeat = self.pSeats[ sSeat ]
+
+	if pUser:IsPlayer() then pUser:SendLua( [[chat.AddText(Color(0,255,0),language.GetPhrase"]] .. pSeat.sName .. [[")]] ) end
+
+	pSeat.pUser = pUser
+
+	pUser:SetNW2Entity( "GAME_pVehicle", self )
+	pUser:SetNW2String( "GAME_sSeat", sSeat )
+	pUser:SetParent( self )
+	pUser:SetLocalPos( pSeat.vSeat )
+	pUser:SetLocalAngles( pSeat.aSeat || angle_zero )
+end
+
+function ENT:LeaveDestroyedVehicle()
 end

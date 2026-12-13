@@ -195,8 +195,8 @@ function ENT:Update( MyTable )
 	pSurround:SetShadowFilter( 0 )
 	pSurround:SetNearZ( math_max( tonumber( self:GetMinDistance() ), 10 ) )
 	pSurround:SetColor( self:GetLightColor():ToColor() )
-	if self:GetBrightness() > 512 then pSurround:SetBrightness( .04 * ( self:GetBrightness() / 512 ) ^ .01 )
-	else pSurround:SetBrightness( .04 ) end
+	if self:GetBrightness() > 512 then pSurround:SetBrightness( .07 * ( self:GetBrightness() / 512 ) ^ .01 )
+	else pSurround:SetBrightness( .07 ) end
 
 	local flHit = ( self:GetAmbientDistance() / self:GetDistance() ) ^ .1
 
@@ -246,8 +246,8 @@ function ENT:Draw()
 	local r, g, b = c.r, c.g, c.b
 	local v = self:GetPos()
 	render.SetMaterial( mBeam )
-	local flTrueDistance = self:GetTrueDistance() * .5
-	local flWidth = flTrueDistance * math.abs( math.sin( ( self:GetVerFOV() + self:GetHorFOV() ) * .5 ) ) * .125
+	local flTrueDistance = self:GetTrueDistance() * .1
+	local flWidth = self:GetDistance() * math.abs( math.sin( ( self:GetVerFOV() + self:GetHorFOV() ) * .5 ) ) * .02
 	local flAlpha = math.Remap( flViewDot ^ 5, 1, .5, 0, 1 )
 	local flActualAlpha = flAlpha * self:GetBrightness() * .02
 	render.StartBeam( 3 )
