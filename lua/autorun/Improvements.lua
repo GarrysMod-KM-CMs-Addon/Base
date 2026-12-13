@@ -178,24 +178,24 @@ function RED_BLOOD_SPLATTER( self, pDamage )
 		util.Effect( "RedBloodGSW", pEffectData )
 	end
 
-	local flHolyShitMultiplier, flMaxHealth, flSpread
+	local flHolyShitMultiplier, flMaxHealth
+
+	local flSpread = 1
 
 	if bFallDamage then
-		flSpread = .5
 		flHolyShitMultiplier = 2 + flBlood
 		flMaxHealth = ( self.GAME_flOldMaxHealth || self:GetMaxHealth() ) * .5
 	else
-		flSpread = 1 / 3
 		flHolyShitMultiplier = .5 + flBlood * .5
 		flMaxHealth = self.GAME_flOldMaxHealth || self:GetMaxHealth()
 	end
 
-	local flForce = math.Clamp( 2 * pDamage:GetDamage() / flMaxHealth, 1, 3 ) * 512
+	local flForce = math.Clamp( 2 * pDamage:GetDamage() / flMaxHealth, 1, 3 ) * 768
 	vForce:Normalize()
-	local vPosition = pDamage:GetDamagePosition()
+	local vPosition = self:NearestPoint( vDamage )
 	local aAim = vForce:Angle()
 
-	local f = math.Clamp( 2 * pDamage:GetDamage() / flMaxHealth, 2 / 3, 4 ) * Rand( 1, 2 ) * flHolyShitMultiplier
+	local f = math.Clamp( 2 * pDamage:GetDamage() / flMaxHealth, 1, 4 ) * Rand( 1, 2 ) * flHolyShitMultiplier
 	if f < 1 then
 		if Rand( 0, 1 / f ) <= 1 then
 			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
@@ -206,7 +206,7 @@ function RED_BLOOD_SPLATTER( self, pDamage )
 		end
 	end
 
-	flForce = flForce * .5
+	flForce = flForce / 3
 	if f < 1 then
 		if Rand( 0, 1 / f ) <= 1 then
 			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
