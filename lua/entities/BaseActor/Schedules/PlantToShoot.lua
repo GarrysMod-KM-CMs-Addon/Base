@@ -56,6 +56,7 @@ RegisterSchedule( "PlantToShoot", {
 			end
 		end
 
+		// TODO: Dodge if it lets us see the enemy
 		if !pSchedule.bDodged && random() <= .1 * MyTable.m_flFrameTime then
 			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 
@@ -128,7 +129,7 @@ RegisterSchedule( "PlantToShootPlant", {
 
 		if !pSchedule.bDodged && !pSchedule.bPreDodged then
 			pSchedule.bPreDodged = true
-			if random() <= 1 / 3 then
+			if random() <= .4 then
 				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 	
 				local tr = TraceLine {
@@ -219,7 +220,7 @@ RegisterSchedule( "PlantToShootPlant", {
 
 			pSchedule.bDodged = nil
 
-			if random() <= 1 / 3 then
+			if random() <= .4 then
 				pSchedule.bDodged = true
 
 				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
