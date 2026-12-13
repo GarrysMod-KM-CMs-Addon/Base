@@ -21,7 +21,7 @@ function Alarm_IsClouded( vOrigin, vPos, pAlarm )
 		filter = pAlarm,
 		mask = MASK_VISIBLE_AND_NPCS
 	}
-	return tr.Fraction <= .33 && tr.HitPos:DistToSqr( vPos ) > ( RANGE_ATTACK_SUPPRESSION_BOUND_SIZE * RANGE_ATTACK_SUPPRESSION_BOUND_SIZE )
+	return tr.Fraction <= ( 1 / 3 ) && tr.HitPos:DistToSqr( vPos ) > ( RANGE_ATTACK_SUPPRESSION_BOUND_SIZE * RANGE_ATTACK_SUPPRESSION_BOUND_SIZE )
 end
 
 local coroutine_create = coroutine.create
@@ -151,10 +151,11 @@ local function CalcParallaxAimAngle( vBonePos, vTargetPos, vOffset )
 	return aBase
 end
 
+// TODO: Allow different bones to handle pitch and yaw
+
 function RotateBone( self, flFrameTime, pData, MyTable )
 	local iBoneID = self:LookupBone( pData.sBone )
 	local aBoneAngles = MyTable[ pData.sAngles ]
-	if !iBoneID || !aBoneAngles then return end
 
 	local vPos, aAngles = self:GetBonePosition( iBoneID )
 

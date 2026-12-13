@@ -782,7 +782,7 @@ function SWEP:CalcViewModelView( _, pos, ang )
 
 	MyTable.flBobScale = math_Remap( math_Clamp( ply:Health() / ply:GetMaxHealth(), 0, 1 ), 0, 1, 1.25, 1 )
 
-	local flScale = MyTable.flFoV / ply:GetInfoNum( "fov_desired", UNIVERSAL_FOV )
+	local flScale = MyTable.flFoV / ply:GetInfoNum( "fov_desired", UNIVERSAL_FOV ) * ( MyTable.vViewModelAim && ( 1 - MyTable.flAimMultiplier ) || 0 )
 	ang[ 1 ] = ang[ 1 ] + math_AngleDifference( ang[ 1 ], aLastView[ 1 ] ) * flScale
 	ang[ 2 ] = ang[ 2 ] + math_AngleDifference( ang[ 2 ], aLastView[ 2 ] ) * flScale
 	ang[ 3 ] = ang[ 3 ] + math_AngleDifference( ang[ 3 ], aLastView[ 3 ] ) * flScale

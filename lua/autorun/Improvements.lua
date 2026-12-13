@@ -119,8 +119,7 @@ sound.Add {
 		"RedBloodSplat6.wav"
 	},
 	level = 85,
-	pitch = { 75, 125 },
-	volume = .5
+	pitch = { 75, 125 }
 }
 
 sound.Add {
@@ -182,40 +181,39 @@ function RED_BLOOD_SPLATTER( self, pDamage )
 	local flHolyShitMultiplier, flMaxHealth, flSpread
 
 	if bFallDamage then
-		flSpread = .75
+		flSpread = .5
 		flHolyShitMultiplier = 2 + flBlood
 		flMaxHealth = ( self.GAME_flOldMaxHealth || self:GetMaxHealth() ) * .5
 	else
-		flSpread = .5
+		flSpread = 1 / 3
 		flHolyShitMultiplier = .5 + flBlood * .5
 		flMaxHealth = self.GAME_flOldMaxHealth || self:GetMaxHealth()
 	end
 
-	local flForce = math.Clamp( pDamage:GetDamage() / flMaxHealth, 1, 3 ) * 448
+	local flForce = math.Clamp( 2 * pDamage:GetDamage() / flMaxHealth, 1, 3 ) * 512
 	vForce:Normalize()
 	local vPosition = pDamage:GetDamagePosition()
 	local aAim = vForce:Angle()
 
-	local f = math.Clamp( pDamage:GetDamage() / flMaxHealth, 2 / 3, 4 ) * Rand( 1, 2 ) * flHolyShitMultiplier
+	local f = math.Clamp( 2 * pDamage:GetDamage() / flMaxHealth, 2 / 3, 4 ) * Rand( 1, 2 ) * flHolyShitMultiplier
 	if f < 1 then
 		if Rand( 0, 1 / f ) <= 1 then
-			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
 		end
 	else
 		for i = 0, f do
-			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
 		end
 	end
 
-	flSpread = flSpread ^ .25
-	flForce = flForce * 1.5
+	flForce = flForce * .5
 	if f < 1 then
 		if Rand( 0, 1 / f ) <= 1 then
-			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
 		end
 	else
 		for i = 0, f do
-			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
 		end
 	end
 end
@@ -461,7 +459,7 @@ hook.Add( "StartCommand", "Improvements", function( ply, cmd )
 		return
 	end
 
-	if CLIENT then
+	if CLIENT && !IsValid( ply:GetNW2Entity "GAME_pVehicle" ) then
 		if cmd:KeyDown( IN_SPEED ) then
 			ply.GAME_bWantsToWalk = nil
 			ply.GAME_bWalkPressed = nil 

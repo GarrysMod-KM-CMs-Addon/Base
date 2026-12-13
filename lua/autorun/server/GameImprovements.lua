@@ -576,14 +576,6 @@ end
 
 local PhysicsCollide = PhysicsCollide
 
-file.CreateDir "Covers"
-
-DONT_CHANGE_DRAW_SHADOW = {
-	viewmodel = true,
-	predicted_viewmodel = true,
-	gmod_hands = true
-}
-
 local cActorQueueCallsPerTick = CreateConVar(
 	"ActorQueueCallsPerTick",
 	1,
@@ -607,8 +599,6 @@ ENTITY_BY_CLASS = ENTITY_BY_CLASS || {}
 
 local ENTITY_BY_CLASS = ENTITY_BY_CLASS
 
-ENTITY_BY_CLASS.light_environment = function( pEntity ) pEntity:Fire( IsValid( g_pCascadeShadowMapping ) && "turnoff" || "turnon" ) end
-
 ENTITY_BY_CLASS.prop_ragdoll = function( pEntity )
 	local flBlood = pEntity:GetNW2Float( "GAME_flBlood", 1 )
 	local f = pEntity:GetNW2Float( "GAME_flBleeding", 0 )
@@ -618,14 +608,14 @@ ENTITY_BY_CLASS.prop_ragdoll = function( pEntity )
 		if flTimeLeft <= 0 then
 			local v = pEntity:GetPos()
 			v:Add( pEntity:OBBCenter() )
-			for i = 1, random( 2 ) do util_Decal( "Blood", v, v + VectorRand():GetNormalized() * ( pEntity.GAME_flBoundingRadiusAtDeath || pEntity:BoundingRadius() ) * 3, pEntity ) end
+			for i = 1, random( 2 ) do util_Decal( "Blood", v, v + VectorRand():GetNormalized() * ( pEntity.GAME_flBoundingRadiusAtDeath || pEntity:BoundingRadius() ) * 3 * ( math.random() ^ .4 ), pEntity ) end
 			pEntity.GAME_flBleedTimeLeft = 1
-		else pEntity.GAME_flBleedTimeLeft = flTimeLeft - f * 112 * Rand( .9, 1.1 ) * FrameTime() end
+		else pEntity.GAME_flBleedTimeLeft = flTimeLeft - f * 448 * Rand( .9, 1.1 ) * FrameTime() end
 	end
 
 	// We cannot regenerate blood if we're dead!
 	//	flBlood = math.Clamp( flBlood + ( f > 0 && ( .0016 - f ) || .016 ) * FrameTime(), 0, 1 )
-	flBlood = math.Clamp( flBlood - f * .5 * FrameTime(), 0, 1 )
+	flBlood = math.Clamp( flBlood - 1.5 * f * FrameTime(), 0, 1 )
 	pEntity:SetNW2Float( "GAME_flBlood", flBlood )
 end
 
@@ -702,31 +692,6 @@ hook.Add( "Think", "GameImprovements", function()
 		end
 	else ACTOR_QUEUE_PATH_CURRENT = nil end
 
-	local pCascadeShadowMapping = g_pCascadeShadowMapping
-	if IsValid( pCascadeShadowMapping ) then
-		if SUN_ANGLES then
-			pCascadeShadowMapping:SetPitch( SUN_ANGLES[ 1 ] )
-			pCascadeShadowMapping:SetYaw( SUN_ANGLES[ 2 ] )
-			pCascadeShadowMapping:SetRoll( SUN_ANGLES[ 3 ] )
-			SUN_ANGLES = nil
-		end
-
-		if SUN_PITCH_OVERRIDE then
-			pCascadeShadowMapping:SetPitch( SUN_PITCH_OVERRIDE )
-			SUN_PITCH_OVERRIDE = nil
-		end
-
-		if SUN_BRIGHTNESS then
-			pCascadeShadowMapping:SetBrightness( SUN_BRIGHTNESS )
-			SUN_BRIGHTNESS = nil
-		end
-
-		if SUN_COLOR then
-			pCascadeShadowMapping:SetLightColor( SUN_COLOR:ToVector() )
-			SUN_COLOR = nil
-		end
-	end
-
 	local pTonemapController = g_pTonemapControllerInternal
 	if IsValid( pTonemapController ) then
 		pTonemapController:Fire( "SetTonemapRate", 1.5 )
@@ -760,8 +725,6 @@ hook.Add( "Think", "GameImprovements", function()
 				if !IsValid( pEnemy ) || pEnemy:Health() <= 0 || !pEntity:Visible( pEnemy ) then EntityTable.GAME_bHurtEnemy = nil end
 			end
 		end
-	
-		if !DONT_CHANGE_DRAW_SHADOW[ sClass ] then pEntity:DrawShadow( !IsValid( g_pCascadeShadowMapping ) ) end
 
 		local fThink = EntityTable.GAME_Think
 		if fThink then fThink( pEntity, EntityTable ) end

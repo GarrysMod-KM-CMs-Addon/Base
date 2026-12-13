@@ -111,7 +111,7 @@ hook.Add( "Tick", "Director", function()
 		CEntity_SetNW2Float( ply, "GAME_flOxygenLimit", PlyTable.GAME_flOxygenLimit || 60 )
 
 		if ply:Alive() then
-			if ply:GetNW2Entity "GAME_pControlling" then
+			if IsValid( ply:GetNW2Entity "GAME_pControlling" ) then
 				CEntity_SetNW2Float( ply, "GAME_flBlood", 1 )
 				CEntity_SetNW2Float( ply, "GAME_flBleeding", 0 )
 			end
@@ -127,6 +127,7 @@ hook.Add( "Tick", "Director", function()
 				ply:TakeDamageInfo( d )
 				continue
 			end
+
 			local flBlood = CEntity_GetNW2Float( ply, "GAME_flBlood", 1 )
 			local f = CEntity_GetNW2Float( ply, "GAME_flBleeding", 0 )
 			if flBlood > 0 && f > 0 && f > .0016 then
@@ -139,14 +140,14 @@ hook.Add( "Tick", "Director", function()
 					for i = 1, math_random( 2 ) do
 						local d = VectorRand()
 						d:Normalize()
-						v = ply:NearestPoint( v + d * f )
-						util_Decal( "Blood", v, v + d * f, ply )
+						v = ply:NearestPoint( v + d * f * ( math_random() ^ .4 ) )
+						util_Decal( "Blood", v, v + d * f * ( math_random() ^ .4 ), ply )
 					end
 					PlyTable.GAME_flBleedTimeLeft = 1
-				else PlyTable.GAME_flBleedTimeLeft = flTimeLeft - f * 112 * math_Rand( .9, 1.1 ) * FrameTime() end
+				else PlyTable.GAME_flBleedTimeLeft = flTimeLeft - f * 128 * math_Rand( .9, 1.1 ) * FrameTime() end
 			end
 
-			ply:SetNW2Float( "GAME_flBleeding", math_Clamp( f - .00005 * FrameTime(), 0, 1 ) )
+			ply:SetNW2Float( "GAME_flBleeding", math_Clamp( f - .00001 * FrameTime(), 0, 1 ) )
 
 			flBlood = math_Clamp( flBlood + ( f > 0 && ( .0016 - f ) || .016 ) * FrameTime(), 0, 1 )
 			ply:SetNW2Float( "GAME_flBlood", flBlood )

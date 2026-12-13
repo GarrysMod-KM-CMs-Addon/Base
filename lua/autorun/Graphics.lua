@@ -39,6 +39,9 @@ if SERVER then
 	return
 end
 
+// By vehicle, by seat
+VEHICLE_CALC_VIEW = {}
+
 local SUPPORTS_HDR = true
 
 if render.GetDXLevel() < 80 then
@@ -82,8 +85,24 @@ net.Start "EphemeralLight"
 net.Broadcast()
 */
 
+// I sure hope none of these concommands will be blocked in the future ;)
 RunConsoleCommand( "mp_show_voice_icons", "0" )
 RunConsoleCommand( "cl_drawownshadow", "1" )
+RunConsoleCommand( "r_shadow_allowbelow", "1" )
+RunConsoleCommand( "r_shadow_allowdynamic", "1" )
+RunConsoleCommand( "r_shadowfromworldlights", "1" )
+
+// This is cheat protected... why do we still do this?
+// Well, it works in singleplayer!
+// And I think Source already runs dozens of cheat
+// protected commands on startup? At least in my game
+// it does, causing a few dozen funny messages.
+// Maybe if we can all get Rubat on this...
+RunConsoleCommand( "r_shadowfromanyworldlight", "1" )
+
+// Thank God this shit is not "cheat protected"
+RunConsoleCommand( "r_shadow_lightpos_lerptime", "1.5" )
+RunConsoleCommand( "r_shadow_shortenfactor", "1.5" )
 
 local DynamicLight = DynamicLight
 local net_ReadFloat = net.ReadFloat
@@ -167,33 +186,6 @@ net.Receive( "EphemeralLight", function()
 		pLight.g = net_ReadUInt( 8 )
 		pLight.b = net_ReadUInt( 8 )
 	end
-end )
-
-hook.Add( "PopulateToolMenu", "CascadeShadowMappingClient", function()
-	spawnmenu.AddToolMenuOption( "Utilities", "User", "CascadeShadowMappingClient", "#CascadeShadowMapping", "", "", function( pPanel )
-		pPanel:ClearControls()
-		pPanel:ControlHelp "#CascadeShadowMappingInformation"
-		// 65536 causes shadows to glitch... not sure about the numbers above,
-		// but the maximum resolution you'd ever want is probably 65535,
-		// because it is both extreme quality and doesn't glitch.
-		// 3072 as minimum is because shadows below that resolution are way too ass.
-		// EDIT: With clever usage of SetShadowFilter, I lowered
-		// the minimum bound to 1024, because the shadows, even at that, now look good!
-		// EDIT2: 2400 guarantees that shadows leak so subtly they look like
-		// noise or materials, if any. We're not going lower than that!
-		local p = pPanel:NumSlider( "#ShadowDepthResolution", "r_flashlightdepthres", 2400, 65535, 0 )
-		pPanel:ControlHelp "#ShadowDepthResolutionHelp"
-		p.OnValueChanged = function( self, flValue ) RunConsoleCommand( "r_flashlightdepthres", flValue ) end
-	end )
-end )
-
-hook.Add( "PopulateToolMenu", "CascadeShadowMappingServer", function()
-	spawnmenu.AddToolMenuOption( "Utilities", "Admin", "CascadeShadowMappingServer", "#CascadeShadowMapping", "", "", function( pPanel )
-		pPanel:ClearControls()
-		pPanel:ControlHelp "#CascadeShadowMappingInformation"
-		pPanel:CheckBox( "#CascadeShadowMapping", "bCascadeShadowMapping" )
-		pPanel:ControlHelp "#CascadeShadowMappingHelp"
-	end )
 end )
 
 local cThirdPersonShoulder = CreateClientConVar( "bThirdPersonShoulder", "0", true, nil, "Should thirdperson use the left shoulder?", 0, 1 )
@@ -360,9 +352,9 @@ hook.Add( "Tick", "Graphics", function()
 	local flFrameTime = RealTime() - flLastTickCall
 	if flFrameTime < .05 then return end // This will be ran 20 FPS MAX
 
-	render_SetShadowColor( 0, 0, 0 )
+	render_SetShadowColor( 1, 1, 1 )
 	render_SetShadowsDisabled( false )
-	render_SetShadowDistance( 3584 )
+	render_SetShadowDistance( 999999 )
 
 	flLastTickCall = RealTime()
 
@@ -810,14 +802,20 @@ hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfa
 
 	local pVehicle = ply:GetNW2Entity "GAME_pVehicle"
 	if IsValid( pVehicle ) then
-		local vSeat = pVehicle:GetSeatPosition()
-		local ang = pVehicle:GetAngles()
-		vSeat:Rotate( ang )
-		local vView = ply:GetViewOffsetDucked()
-		vView:Rotate( ang )
-		tView.origin = pVehicle:GetPos() + vSeat + vView
+		local sSeat = ply:GetNW2String "GAME_sSeat"
+		if sSeat then
+			local pByVehicle = VEHICLE_CALC_VIEW[ pVehicle:GetClass() ]
+			if pByVehicle then
+				local fBySeat = pByVehicle[ sSeat ]
+				if fBySeat then
+					fBySeat( ply, tView, pVehicle )
+				end
+			end
+		end
+
 		fMoreEffects( ply, tView )
 		return tView
+
 	elseif bAllowThirdPerson && !bAllowThirdPerson:GetBool() then
 	elseif cThirdPerson:GetBool() then
 		local pWeapon = ply:GetActiveWeapon()
@@ -876,7 +874,6 @@ hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfa
 end )
 
 surface.CreateFont( "ReinforcementsBar", {
-	font = "Trebuchet24",
 	extended = false,
 	size = 32,
 	weight = 100,
