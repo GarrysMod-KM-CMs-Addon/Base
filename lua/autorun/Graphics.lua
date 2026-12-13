@@ -91,7 +91,7 @@ RunConsoleCommand( "cl_drawownshadow", "1" )
 RunConsoleCommand( "r_shadow_allowbelow", "1" )
 RunConsoleCommand( "r_shadow_allowdynamic", "1" )
 RunConsoleCommand( "r_shadowfromworldlights", "1" )
-RunConsoleCommand( "r_shadowmaxrendered", "999999" )
+RunConsoleCommand( "r_shadowmaxrendered", "32" )
 
 // This is cheat protected... why do we still do this?
 // Well, it works in singleplayer!
