@@ -91,7 +91,7 @@ RunConsoleCommand( "cl_drawownshadow", "1" )
 RunConsoleCommand( "r_shadow_allowbelow", "1" )
 RunConsoleCommand( "r_shadow_allowdynamic", "1" )
 RunConsoleCommand( "r_shadowfromworldlights", "1" )
-RunConsoleCommand( "r_shadowmaxrendered", "32" )
+RunConsoleCommand( "r_shadowmaxrendered", "256" )
 
 // This is cheat protected... why do we still do this?
 // Well, it works in singleplayer!
@@ -99,7 +99,9 @@ RunConsoleCommand( "r_shadowmaxrendered", "32" )
 // protected commands on startup? At least in my game
 // it does, causing a few dozen funny messages.
 // Maybe if we can all get Rubat on this...
-RunConsoleCommand( "r_shadowfromanyworldlight", "1" )
+
+// EDIT: This seems to crash the game very often? I don't know why.
+//	RunConsoleCommand( "r_shadowfromanyworldlight", "1" )
 
 // Thank God this shit is not "cheat protected"
 RunConsoleCommand( "r_shadow_lightpos_lerptime", "1.5" )
@@ -341,6 +343,8 @@ local function SendLuminosity()
 	net_SendToServer()
 end
 
+local flDyingBlur, bDyingBlur = 0
+
 local flLastTickCall = RealTime()
 hook.Add( "Tick", "Graphics", function()
 	pLocalPlayer = LocalPlayer()
@@ -353,9 +357,9 @@ hook.Add( "Tick", "Graphics", function()
 	local flFrameTime = RealTime() - flLastTickCall
 	if flFrameTime < .05 then return end // This will be ran 20 FPS MAX
 
-	render_SetShadowColor( 1, 1, 1 )
 	render_SetShadowsDisabled( false )
-	render_SetShadowDistance( 999999 )
+	render_SetShadowColor( 0, 0, 0 )
+	render_SetShadowDistance( 3584 )
 
 	flLastTickCall = RealTime()
 
@@ -422,7 +426,10 @@ hook.Add( "Tick", "Graphics", function()
 
 	local flDeath = math_Clamp( pLocalPlayer:Health() / pLocalPlayer:GetMaxHealth(), 0, 1 )
 
-	g_pDrawColorModify[ "$pp_colour_colour" ] = g_pDrawColorModify[ "$pp_colour_colour" ] * flDeath ^ .5
+	if !pLocalPlayer:Alive() then flDeath = 0 end
+
+	flDyingBlur = ( 1 - flDeath ) ^ .5 * 2
+	bDyingBlur = flDyingBlur > 0
 
 	g_pDrawColorModify[ "$pp_colour_brightness" ] = g_pDrawColorModify[ "$pp_colour_brightness" ] + math_Remap( flDeath ^ 2, 0, 1, -1 / 3, 0 )
 
@@ -449,11 +456,11 @@ hook.Add( "Tick", "Graphics", function()
 
 	local flBrightness = GetBrightness( flFogR, flFogG, flFogB )
 
-	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, 1 - flColorSum ^ .5 ) )
+	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, 1 - flColorSum ^ .2 + ( 1 - flDeath ) ^ 2 * .5 ) )
 
-	flBloomDarken = math_Remap( flBloom, 0, 1, 1 / 3, .1 )
-	flBloomMultiply = math_Remap( flBloom, 0, 1, .75, 4 )
-	flBloomColorMultiply = math_Remap( flBloom, 0, 1, .75, 1.5 )
+	flBloomDarken = 0 // math_Remap( flBloom, 0, 1, 1 / 3, .1 )
+	flBloomMultiply = math_Remap( flBloom, 0, 1, .25, 4 )
+	flBloomColorMultiply = math_Remap( flBloom, 0, 1, 1, 1.5 )
 
 	flFogDensityMul = math_Approach( flFogDensityMul, math_Remap( math_Clamp( VectorSum( vTargetColor ), 0, 1 ), 0, 1, .2, 1 ), flFrameTime )
 	flFogDistance = Lerp( FRILerpRate( 2, flFrameTime ), flFogDistance, math_Remap( flColorSum, 0, 1, 512, 12288 ) )
@@ -507,6 +514,8 @@ hook.Add( "RenderScreenspaceEffects", "Graphics", function()
 
 	for _, pEffect in pairs( g_pCurrentScreenspaceEffectsPreBuiltIn ) do pEffect() end
 
+	if bDyingBlur then DrawBlur( flDyingBlur ) end
+
 	if bWaterBlur then
 		DrawBlur( flWaterBlurDirect )
 		DrawMaterialOverlay( "effects/water_warp01", flWaterBlurRefractAmount )
@@ -519,9 +528,9 @@ hook.Add( "RenderScreenspaceEffects", "Graphics", function()
 
 	DrawBloom(
 		flBloomDarken, flBloomMultiply,
-		10, // Size X
-		10, // Size Y
-		10, // Passes
+		4, // Size X
+		4, // Size Y
+		1, // Passes
 		flBloomColorMultiply, 1, 1, 1
 	)
 
@@ -761,11 +770,13 @@ local l_aLastCamera = Angle()
 
 local l_flLastDeathCamera = 0
 
+local cvCheatFoV = CreateConVar( "CheatFoV", "0", FCVAR_CHEAT )
+
 hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfar )
 	local tView = {
 		origin = origin,
 		angles = angles,
-		fov = fov == ply:GetInfoNum( "fov_desired", 75 ) && UNIVERSAL_FOV || fov,
+		fov = cvCheatFoV:GetFloat() != 0 && cvCheatFoV:GetFloat() || fov == ply:GetInfoNum( "fov_desired", 75 ) && UNIVERSAL_FOV || fov,
 		znear = znear,
 		zfar = zfar,
 		drawviewer = false
