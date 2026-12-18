@@ -5,7 +5,7 @@
 
 I sometimes stylize it as **ADDON**, though that's more so me trying to sound epic.
 
-Successor of [KM_CM's Random Things (please never download that it's godawful).](https://github.com/KM-CM/GarrysMod-KM_CMs_Random_Things)
+Successor of [KM_CM's Random Things (please don't download that godawful thing).](https://github.com/KM-CM/GarrysMod-KM_CMs_Random_Things)
 
 [The Wiki.](https://km-cm.gitbook.io/km_cms-addon)
 
