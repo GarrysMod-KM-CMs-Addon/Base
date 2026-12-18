@@ -1,3 +1,6 @@
+// TODO: Rewrite this bullshit lol
+// (Jk delete it and use a custom API in AT4)
+
 AddCSLuaFile()
 DEFINE_BASECLASS "base_point"
 
@@ -76,37 +79,4 @@ function ENT:Explode()
 		local dir = VectorRand()
 		util.Decal( "Scorch", self:GetPos() + dir * 50, self:GetPos() + dir * 50 + VectorRand() * flRange )
 	end
-	/*env_smokestack Just Looks Bad... For Now!
-	local Smoke = ents.Create "env_smokestack"
-	Smoke:SetPos( self:GetPos() )
-	Smoke:SetKeyValue( "InitialState", "1" )
-	Smoke:SetKeyValue( "SpreadSpeed", "0" )
-	local flSpeed = flDist * self.SMOKE_SPEED
-	Smoke:SetKeyValue( "Speed", flSpeed )
-	local flTurn = self.SMOKE_TURN
-	Smoke:SetKeyValue( "Twist", flTurn )
-	Smoke:SetKeyValue( "Roll", flTurn )
-	Smoke:SetKeyValue( "BaseSpread", flDist )
-	Smoke:SetKeyValue( "StartSize", flDist )
-	Smoke:SetKeyValue( "EndSize", "0" )
-	Smoke:SetKeyValue( "Rate", "8" )
-	Smoke:SetKeyValue( "JetLength", "100" )
-	Smoke:SetKeyValue( "RenderColor", "32 32 32" )
-	local flTransparency = self.SMOKE_TRANSPARENCY
-	Smoke:SetKeyValue( "RenderAmt", flTransparency )
-	Smoke:SetKeyValue( "SmokeMaterial", "particle/SmokeStack.vmt" )
-	Smoke:Spawn()
-	local t = CurTime()
-	local flStart, flEnd = t, t + flMagnitude * .3
-	AddThinkToEntity( Smoke, function( self )
-		local t = math.Clamp( math.Remap( CurTime(), flStart, flEnd, flTransparency, 0 ), 0, flTransparency )
-		if t == 0 then self:Remove() return true end
-		self:SetKeyValue( "RenderAmt", t )
-		local t = math.Clamp( math.Remap( CurTime(), flStart, flEnd, flTurn, 0 ), 0, flTurn )
-		self:SetKeyValue( "Twist", t )
-		self:SetKeyValue( "Roll", t )
-		self:SetKeyValue( "Speed", math.Clamp( math.Remap( CurTime(), flStart, flEnd, flSpeed, 0 ), 0, flSpeed ) )
-		self:SetKeyValue( "BaseSpread", math.Rand( 0, math.Clamp( math.Remap( CurTime(), flStart, flEnd, flDist, 0 ), 0, flDist ) ) )
-	end )
-	*/
 end

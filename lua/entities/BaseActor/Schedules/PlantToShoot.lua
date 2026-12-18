@@ -24,9 +24,7 @@ RegisterSchedule( "PlantToShoot", {
 
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 
-		if !pSchedule.flTimer then
-			pSchedule.flTimer = random() * random() ^ 1.5 * 3
-		end
+		if !pSchedule.flTimer then pSchedule.flTimer = random() * random() ^ 1.5 * 3 end
 
 		pSchedule.flTimer = max( 0, pSchedule.flTimer - MyTable.m_flFrameTime )
 
@@ -57,7 +55,9 @@ RegisterSchedule( "PlantToShoot", {
 		end
 
 		// TODO: Dodge if it lets us see the enemy
-		if !pSchedule.bDodged && random() <= .1 * MyTable.m_flFrameTime then
+		// TODO: Also dodge based on if we're pushing a corner and based on where they're aiming
+		// TODO: Probably check IF we can even dodge there too, ahaha
+		if !pSchedule.bDodged && random() <= .25 * MyTable.m_flFrameTime then
 			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 
 			local tr = TraceLine {
@@ -129,7 +129,8 @@ RegisterSchedule( "PlantToShootPlant", {
 
 		if !pSchedule.bDodged && !pSchedule.bPreDodged then
 			pSchedule.bPreDodged = true
-			if random() <= .4 then
+			// TODO: Dodge based on if the enemy is aiming at us
+			if random() <= .8 then
 				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 	
 				local tr = TraceLine {
@@ -220,7 +221,7 @@ RegisterSchedule( "PlantToShootPlant", {
 
 			pSchedule.bDodged = nil
 
-			if random() <= .4 then
+			if random() <= .5 then
 				pSchedule.bDodged = true
 
 				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()

@@ -221,29 +221,29 @@ RegisterSchedule( "WeaponsPlatformStrut", { Execute = function( self, pSchedule,
 			end
 		else
 			local vLastSuppress = pSchedule.vLastSuppress
-			if vLastSuppress then
-				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
-				if vLastSuppress:Distance( vEnemy ) > self:GetPos():Distance( vEnemy ) ^ .8 then
-					MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
-					return
+			if !vLastSuppress then MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable ) return end
+
+			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+			if vLastSuppress:Distance( vEnemy ) > self:GetPos():Distance( vEnemy ) ^ .8 then
+				MyTable.SetSchedule( self, "WeaponsPlatformMelee", MyTable )
+				return
+			end
+
+			if !pSchedule.bWasSuppressing then
+				if math.random( 2 ) == 1 then
+					if pSchedule.iMode == 1 then pSchedule.iMode = math.random( 2, 3 )
+					elseif pSchedule.iMode == 2 then pSchedule.iMode = math.random( 2 ) == 1 && 1 || 3
+					elseif pSchedule.iMode == 3 then pSchedule.iMode = math.random( 1, 2 ) end
 				end
 
-				if !pSchedule.bWasSuppressing then
-					if math.random( 2 ) == 1 then
-						if pSchedule.iMode == 1 then pSchedule.iMode = math.random( 2, 3 )
-						elseif pSchedule.iMode == 2 then pSchedule.iMode = math.random( 2 ) == 1 && 1 || 3
-						elseif pSchedule.iMode == 3 then pSchedule.iMode = math.random( 1, 2 ) end
-					end
-	
-					pSchedule.bWasSuppressing = true
-				end
+				pSchedule.bWasSuppressing = true
+			end
 
-				if pSchedule.bContinueSuppressing then
-					pHead.SetAimTarget( self, vLastSuppress )
+			if pSchedule.bContinueSuppressing then
+				pHead.SetAimTarget( self, vLastSuppress )
 
-					if MyTable.WeaponPrimaryVolleyContainer( self, "MachineGun", nil, MyTable ) && MyTable.CanAttackCustom( self, vLastSuppress, pTrueEnemy, MyTable, nil, dDir, vPos, pMachineGun.SpreadX(), pMachineGun.SpreadY() ) then
-						FireWeapon( self, "MachineGun", pMachineGun )
-					end
+				if MyTable.WeaponPrimaryVolleyContainer( self, "MachineGun", nil, MyTable ) && MyTable.CanAttackCustom( self, vLastSuppress, pTrueEnemy, MyTable, nil, dDir, vPos, pMachineGun.SpreadX(), pMachineGun.SpreadY() ) then
+					FireWeapon( self, "MachineGun", pMachineGun )
 				end
 			end
 		end

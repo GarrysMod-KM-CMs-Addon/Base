@@ -299,7 +299,25 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 	end
 
 	if CurTime() <= self.flDirectAvoidTime then
-		pPath:Update( self )
+		local pGoal = pPath:GetCurrentGoal()
+
+		if !pGoal then
+			pPath:Update( self )
+			return
+		end
+
+		if self:GetPos():DistToSqr( pGoal.pos ) <= flTolerance * flTolerance then
+			pPath:Update( self )
+		else
+			local vPos = self:GetPos()
+			pPath:MoveCursorToClosestPosition( vPos )
+			pPath:MoveCursor( flLookAhead )
+			local vTarget = pPath:GetPositionOnPath( pPath:GetCursorPosition() )
+			self.aNavigation = ( vTarget - vPos ):Angle()
+			self.aLastAlongPathNavigation = self.aNavigation
+			pLocomotion:Approach( vTarget, 1 )
+		end
+
 		return
 	end
 
@@ -378,7 +396,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 				if b then
 					local iRand = math.random( 3 )
 					if iRand == 1 then
-						self.flDirectAvoidTime = CurTime() + math.random() * math.random() * 2
+						self.flDirectAvoidTime = CurTime() + math.random() * math.random() * 4
 					else
 						self:Jump( pNextGoal.pos )
 						pPath:Update( self )
@@ -386,7 +404,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 					return
 				else
 					if math.random( 2 ) == 1 then
-						self.flDirectAvoidTime = CurTime() + math.random() * math.random() * 2
+						self.flDirectAvoidTime = CurTime() + math.random() * math.random() * 4
 						return
 					end
 				end
