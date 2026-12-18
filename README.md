@@ -19,5 +19,5 @@ You don't even need to start a PR for me to change something. Just say it :)
 **NOTE: Right now, infantry has no combat AI. I saw Tactical Infantry Framework, and that unfortunately took my motivation. The addon itself is great, they don't need cover nodes, and they're smart. Its authors are gigachads like Viper. I don't really have any motivation to make infantry combat AI, though, since they have it, and mine is shit and performance eating in comparison. So, for now, infantry in combat will just stand still :(**
 
 Credits.
-[Buu342 Weapon Base II: Borrowed some code from it.](https://github.com/buu342/GMod-BuuBaseRedone)
-[Modern Wokefare Base: Reflection sound, important spring ideas and values.](https://steamcommunity.com/workshop/filedetails/?id=2526457139)
+[Buu342 Weapon Base II: Borrowed some code from it.](https://github.com/buu342/GMod-BuuBaseRedone)<br>
+[Modern Wokefare Base: Reflection sound, spring ideas, wobble constant ideas, and values.](https://steamcommunity.com/workshop/filedetails/?id=2526457139)
