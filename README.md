@@ -2,7 +2,9 @@
 
 ### IMPORTANT: If this is your first time playing with KM_CM's Addon, [please read all of this.](https://km-cm.gitbook.io/km_cms-addon/notes) These are VERY important for your gaming experience, and the Addon might not be able to show its full potential unless you do :)
 
-Successor of [KM_CM's Random Things.](https://github.com/KM-CM/GarrysMod-KM_CMs_Random_Things)
+I sometimes stylize it as **ADDON**, though that's more so me trying to sound epic.
+
+Successor of [KM_CM's Random Things (please never download that it's godawful).](https://github.com/KM-CM/GarrysMod-KM_CMs_Random_Things)
 
 [The Wiki.](https://km-cm.gitbook.io/km_cms-addon)
 
