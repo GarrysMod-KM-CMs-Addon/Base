@@ -84,30 +84,33 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 		local vVelocity = IsValid( pOwner ) && pOwner:GetVelocity() || vector_origin
 		local pEmitter = ParticleEmitter( fGetPos() )
 		local flLifeTime = FLASH.flSingleLifeTime || ( 1 / pData:GetMagnitude() )
-		local flScale = ( FLASH.flScaleMain || 1 ) - ( FLASH.flScaleSubtract || .75 ) * math_random() * math_random()
-	
+		local flScale = ( FLASH.flScaleMain || 1 ) - ( FLASH.flScaleSubtract || .8 ) * math_random() ^ 1.5
+
 		local bFirstPerson
-		if pOwner == LocalPlayer() && !pOwner:ShouldDrawLocalPlayer() then bFirstPerson = true end
+		if pOwner == LocalPlayer() && !pOwner:ShouldDrawLocalPlayer() then
+			bFirstPerson = true
+			flScale = flScale / 3
+		end
 	
 		local aAngles = pData:GetAngles()
 		local vForward = aAngles:Forward()
 		local vRight = aAngles:Right()
 		local vUp = aAngles:Up()
 	
-		for i = 1, 12 do
+		for i = 1, 24 do
 			local pPart = pEmitter:Add( "effects/muzzleflash" .. math_random( 1, 4 ), fGetPos() )
 	
 			local flResultingSpreadRight = ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) )
 			local flResultingSpreadUp = ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) )
 			local vAdd = ( vForward + flResultingSpreadRight * vRight + flResultingSpreadUp * vUp ):GetNormalized()
-			pPart:SetVelocity( vAdd / math_max( .1, abs( flResultingSpreadRight ) + abs( flResultingSpreadUp ) ) * flScale / flLifeTime * 3 )
+			pPart:SetVelocity( vAdd * ( .1 + .9 * ( .5 * ( 2 - abs( flResultingSpreadRight ) - abs( flResultingSpreadUp ) ) ) ^ 2 ) * flScale / flLifeTime * 48 )
 			pPart.m_vOffset = Vector()
 	
-			pPart:SetDieTime( flLifeTime * math_Rand( .5, 1.5 ) )
+			pPart:SetDieTime( flLifeTime * math_Rand( .5, 1 ) )
 			pPart:SetStartAlpha( 255 )
 			pPart:SetEndAlpha( 0 )
-			pPart:SetStartSize( 0 )
-			pPart:SetEndSize( math_Rand( 12, 16 ) * flScale )
+			pPart:SetStartSize( math_Rand( 16, 20 ) * flScale )
+			pPart:SetEndSize( math_Rand( 16, 20 ) * flScale )
 			pPart:SetRoll( math_Rand( 180, 480 ) )
 			pPart:SetRollDelta( math_Rand( -1, 1 ) )
 			pPart:SetColor( 255, 180, 120 )
@@ -125,20 +128,20 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 			end )
 		end
 	
-		for i = 1, 12 do
+		for i = 1, 24 do
 			local pPart = pEmitter:Add( "effects/muzzleflash" .. math_random( 1, 4 ), fGetPos() )
 	
 			local flResultingSpreadRight = ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) / 3
 			local flResultingSpreadUp = ( math_Rand( -.5, .5 ) + math_Rand( -.5, .5 ) ) / 3
 			local vAdd = ( vForward + flResultingSpreadRight * vRight + flResultingSpreadUp * vUp ):GetNormalized()
-			pPart:SetVelocity( vAdd / math_max( .1, abs( flResultingSpreadRight ) + abs( flResultingSpreadUp ) ) * flScale / flLifeTime * 3 )
+			pPart:SetVelocity( vAdd * ( .1 + .9 * ( .5 * ( 2 - abs( flResultingSpreadRight ) - abs( flResultingSpreadUp ) ) ) ^ 2 ) * flScale / flLifeTime * 48 )
 			pPart.m_vOffset = Vector()
 	
-			pPart:SetDieTime( flLifeTime * math_Rand( .5, 1.5 ) )
+			pPart:SetDieTime( flLifeTime * math_Rand( .5, 1 ) )
 			pPart:SetStartAlpha( 255 )
 			pPart:SetEndAlpha( 0 )
-			pPart:SetStartSize( 0 )
-			pPart:SetEndSize( math_Rand( 12, 16 ) * flScale )
+			pPart:SetStartSize( math_Rand( 16, 20 ) * flScale )
+			pPart:SetEndSize( math_Rand( 16, 20 ) * flScale )
 			pPart:SetRoll( math_Rand( 180, 480 ) )
 			pPart:SetRollDelta( math_Rand( -1, 1 ) )
 			pPart:SetColor( 255, 180, 120 )

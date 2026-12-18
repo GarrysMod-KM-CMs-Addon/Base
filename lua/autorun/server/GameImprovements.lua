@@ -628,6 +628,8 @@ ENTITY_BY_CLASS.env_tonemap_controller = function( pEntity )
 end
 
 hook.Add( "Think", "GameImprovements", function()
+	RunConsoleCommand( "ai_serverragdolls", "1" )
+
 	SetGlobal2Bool( "g_bImmersiveMode", cImmersiveMode:GetBool() )
 
 	if ACTOR_QUEUE_LAST then
@@ -1522,7 +1524,25 @@ hook.Add( "EntityEmitSound", "GameImprovements", function( Data )
 
 	if Data.Volume <= .05 then return true end
 
-	local flDistance = math_Clamp( Data.SoundLevel ^ ( Data.SoundLevel >= 100 && 1.95547 || 1.5 ), 5, 18000 )
+	if pEntity.GAME_bPlayerFootstep then
+		local flSpeed = pEntity:GetVelocity():Length()
+		if flSpeed <= pEntity:GetSlowWalkSpeed() * 1.1 then // walk
+			Data.Volume = .25
+			Data.SoundLevel = 45
+		elseif flSpeed <= pEntity:GetWalkSpeed() * 1.1 then // jog
+			Data.Volume = .5
+			Data.SoundLevel = 50
+		else // sprint
+			Data.Volume = 1
+			Data.SoundLevel = 80
+		end
+	end
+
+	local bFoot=pEntity.GAME_bPlayerFootstep
+
+	pEntity.GAME_bPlayerFootstep = nil
+
+	local flDistance = math_Clamp( Data.SoundLevel ^ ( Data.SoundLevel >= 100 && 1.95547 || 1.5 ), 0, 18000 )
 
 	local vPos = Data.Pos || ( pEntity:GetPos() + pEntity:OBBCenter() )
 

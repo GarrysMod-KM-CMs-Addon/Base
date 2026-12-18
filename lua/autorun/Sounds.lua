@@ -1,37 +1,4 @@
 sound.Add {
-	name = "Concrete.StepLeft",
-	channel = CHAN_STATIC,
-	volume = 1,
-	level = 75,
-	pitch = { 90, 110 },
-	sound = {
-		"Footsteps/Concrete/L1.wav",
-		"Footsteps/Concrete/L2.wav"
-	}
-}
-
-sound.Add {
-	name = "Concrete.StepRight",
-	channel = CHAN_STATIC,
-	volume = 1,
-	level = 75,
-	pitch = { 90, 110 },
-	sound = {
-		"Footsteps/Concrete/R1.wav",
-		"Footsteps/Concrete/R2.wav"
-	}
-}
-
-sound.Add {
-	name = "SilencedShot",
-	channel = CHAN_WEAPON,
-	level = 70,
-	pitch = { 90, 110 },
-	volume = .2,
-	sound = "SilencedShot.wav"
-}
-
-sound.Add {
 	name = "Bleed",
 	channel = CHAN_STATIC,
 	volume = 1,

@@ -1,5 +1,3 @@
-// I took some code from Buu342 for some parts, like BezierY
-
 local min = math.min
 local exp = math.exp
 
@@ -52,6 +50,7 @@ local MIN_SHAKE_DELAY, MAX_SHAKE_DELAY = .05, .1
 
 WEAPON_SWAY = Vector()
 WEAPON_SWAY_CAM = Vector()
+WEAPON_SWAY_CAM_SHORT = Vector()
 
 local flLandTime, flJumpTime = 0, 0
 SWEP.flSwayStabilizer = .415
@@ -124,7 +123,7 @@ local flLastCalcViewCall = 0
 
 local flRecoilCameraShakeLerped = 0
 
-local vActualCameraSway = Vector()
+local vActualCameraSway, vActualCameraSwayShort = Vector(), Vector()
 
 local aLastView = Angle()
 
@@ -151,13 +150,28 @@ function SWEP:CalcView( ply, pos, ang )
 		WEAPON_SWAY_CAM[ 2 ] = WEAPON_SWAY_CAM[ 2 ] - math_NormalizeAngle( ang[ 2 ] - aLastEyeAnglesInternal[ 2 ] )
 		WEAPON_SWAY_CAM[ 3 ] = WEAPON_SWAY_CAM[ 3 ] - math_NormalizeAngle( ang[ 3 ] - aLastEyeAnglesInternal[ 3 ] )
 
+		local f = .1 + .4 * MyTable.flAimMultiplier
+		WEAPON_SWAY_CAM_SHORT[ 1 ] = WEAPON_SWAY_CAM_SHORT[ 1 ] - math_NormalizeAngle( ang[ 1 ] - aLastEyeAnglesInternal[ 1 ] ) * f
+		WEAPON_SWAY_CAM_SHORT[ 2 ] = WEAPON_SWAY_CAM_SHORT[ 2 ] - math_NormalizeAngle( ang[ 2 ] - aLastEyeAnglesInternal[ 2 ] ) * f
+		WEAPON_SWAY_CAM_SHORT[ 3 ] = WEAPON_SWAY_CAM_SHORT[ 3 ] - math_NormalizeAngle( ang[ 3 ] - aLastEyeAnglesInternal[ 3 ] ) * f
+
 		aLastEyeAnglesInternal:Set( ang )
 
-		local flLerpSpeed
+		local flLerpSpeed = FRILerpRate( 5, flFrameTime )
+
+		if MyTable.__VIEWMODEL_FULLY_MODELED__ then
+			f = .25 + 2.5 * MyTable.flAimMultiplier
+			WEAPON_SWAY_CAM_SHORT[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM_SHORT[ 1 ], -f, f ), 0 )
+			WEAPON_SWAY_CAM_SHORT[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM_SHORT[ 2 ], -2, 2 ), 0 )
+		else
+			f = .5 + 2.25 * MyTable.flAimMultiplier
+			WEAPON_SWAY_CAM_SHORT[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM_SHORT[ 1 ], -f, f ), 0 )
+			WEAPON_SWAY_CAM_SHORT[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM_SHORT[ 2 ], -f, f ), 0 )
+		end
 
 		if bSprinting || MyTable.bSniper && MyTable.flAimMultiplier <= ( MyTable.flSniperAimingMultiplier || SNIPER_AIMING_MULTIPLIER ) then
 			flLerpSpeed = FRILerpRate( math_Clamp( ( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ) ) / 1.5, 0, 25 ), flFrameTime )
-	
+
 			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -11.25, 11.25 ), 0 )
 			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -11.25, 11.25 ), 0 )
 		else
@@ -177,9 +191,15 @@ function SWEP:CalcView( ply, pos, ang )
 		vActualCameraSway[ 2 ] = Lerp( flLerpSpeed, vActualCameraSway[ 2 ], WEAPON_SWAY_CAM[ 2 ] )
 		vActualCameraSway[ 3 ] = Lerp( flLerpSpeed, vActualCameraSway[ 3 ], math_Clamp( WEAPON_SWAY_CAM[ 3 ], -5, 5 ) + math_Clamp( WEAPON_SWAY_CAM[ 2 ] * .4, -4, 4 ) )
 
+		vActualCameraSwayShort[ 1 ] = Lerp( flLerpSpeed, vActualCameraSwayShort[ 1 ], WEAPON_SWAY_CAM_SHORT[ 1 ] )
+		vActualCameraSwayShort[ 2 ] = Lerp( flLerpSpeed, vActualCameraSwayShort[ 2 ], WEAPON_SWAY_CAM_SHORT[ 2 ] )
+
 		ang[ 1 ] = ang[ 1 ] + vActualCameraSway[ 1 ]
 		ang[ 2 ] = ang[ 2 ] + vActualCameraSway[ 2 ]
 		ang[ 3 ] = ang[ 3 ] + vActualCameraSway[ 3 ]
+
+		vTarget[ 3 ] = vTarget[ 3 ] + WEAPON_SWAY_CAM_SHORT[ 1 ]
+		vTarget[ 2 ] = vTarget[ 2 ] + WEAPON_SWAY_CAM_SHORT[ 2 ]
 	end
 
 	if CEntity_IsOnGround( ply ) then
@@ -219,12 +239,13 @@ function SWEP:CalcView( ply, pos, ang )
 				vTargetAngle:Add( Vector( math_sin( flBreatheFast ) * -2, 0, math_cos( flBreatheFast * .5 ) ) * f )
 			end
 
-			// Technically, you're bracing your head for the move, not bobbing in that direction
-			if CPlayer_KeyDown( ply, IN_MOVELEFT ) then
-				vTargetAngle[ 3 ] = vTargetAngle[ 3 ] - 3 // * flVelocity / CPlayer_GetWalkSpeed( ply )
-			elseif CPlayer_KeyDown( ply, IN_MOVERIGHT ) then
-				vTargetAngle[ 3 ] = vTargetAngle[ 3 ] + 3 // * flVelocity / CPlayer_GetWalkSpeed( ply )
-			end
+			// TODO: IIRC humans make a liiittle more movements when moving around
+			//	// Technically, you're bracing your head for the move, not bobbing in that direction
+			//	if CPlayer_KeyDown( ply, IN_MOVELEFT ) then
+			//		vTargetAngle[ 3 ] = vTargetAngle[ 3 ] - 3 // * flVelocity / CPlayer_GetWalkSpeed( ply )
+			//	elseif CPlayer_KeyDown( ply, IN_MOVERIGHT ) then
+			//		vTargetAngle[ 3 ] = vTargetAngle[ 3 ] + 3 // * flVelocity / CPlayer_GetWalkSpeed( ply )
+			//	end
 		end
 	end
 
@@ -434,7 +455,7 @@ local vRecoilVectorTarget = Vector()
 local aRecoilAngleTarget = Angle()
 local flRecoilResetSpeed = 1
 
-// TODO: Remake this using springs
+// TODO: Affect the camera with recoil
 local tApplyRecoil = {
 	[ WPN_RIFLE ] = function( MyTable, flFrameTime, flAimMultiplier, ply, pos, ang )
 		for _, tAnimation in ipairs( MyTable.tShootAnimations ) do

@@ -461,14 +461,22 @@ hook.Add( "StartCommand", "Improvements", function( ply, cmd )
 
 	if CLIENT && !IsValid( ply:GetNW2Entity "GAME_pVehicle" ) then
 		if cmd:KeyDown( IN_SPEED ) then
-			ply.GAME_bWantsToWalk = nil
-			ply.GAME_bWalkPressed = nil 
+			// NOTE: Crouch jog is closer to a crouch sprint since it burns your quads, and when you
+			// get out of a sprint, you remember your original walk or jog, so the same applies here
+			if !( ply:Crouching() || cmd:KeyDown( IN_DUCK ) ) && !ply:GetNW2Bool "CTRL_bSprinting" then ply.GAME_bWantsToWalk = nil end
+			ply.GAME_bWalkPressed = nil
 		elseif cmd:KeyDown( IN_WALK ) then ply.GAME_bWalkPressed = true
 		elseif ply.GAME_bWalkPressed then
 			ply.GAME_bWantsToWalk = !ply.GAME_bWantsToWalk
 			ply.GAME_bWalkPressed = nil 
 		end
-	
+
+		if ply:WaterLevel() > 0 && !ply:IsOnGround() then
+			// Don't ask how, but this fixes the annoying sinking in water
+			// (Jk about don't ask, it's because players only sink when stationary)
+			cmd:SetUpMove( cmd:GetUpMove() + 1 / 1000 )
+		end
+
 		if ply.GAME_bWantsToWalk then cmd:AddKey( IN_WALK ) end
 
 		if ply:GetNW2Bool "CTRL_bSliding" then
@@ -487,18 +495,12 @@ hook.Add( "StartCommand", "Improvements", function( ply, cmd )
 				ply.GAME_bDuckPressed = nil
 			end
 
-			if ply.GAME_bWantsToDuck then cmd:AddKey( IN_DUCK ) end
-
-			//	local b = cmd:GetSideMove() != 0 && cmd:GetForwardMove() >= 0 || cmd:GetForwardMove() > 0
-			//	local bVelocity = GetVelocity( ply ):LengthSqr() > 256
-			//	local p = ply:GetActiveWeapon()
-			//	if ( !IsValid( p ) || ( CurTime() <= ( p.flReloadTime || 0 ) || CurTime() > ( p.flReloadTime || 0 ) + 2 / 3 ) && ( CurTime() > p:GetNextPrimaryFire() + 1 / 3 && CurTime() > p:GetNextSecondaryFire() + 1 / 3 ) ) && !QuickSlide_Can( ply ) && bVelocity && cmd:KeyDown( IN_SPEED ) && b && !cmd:KeyDown( IN_ZOOM ) then
-			//		cmd:RemoveKey( IN_DUCK )
-			//		ply.GAME_bWantsToDuck = nil
-			//		ply.GAME_bDuckPressed = nil
-			//		ply.GAME_bWantsToWalk = nil
-			//		ply.GAME_bWalkPressed = nil
-			//	end
+			if ply.GAME_bWantsToDuck then
+				cmd:AddKey( IN_DUCK )
+				if cmd:KeyDown( IN_SPEED ) then
+					cmd:RemoveKey( IN_WALK )
+				else cmd:AddKey( IN_WALK ) end
+			end
 		end
 	end
 
@@ -614,18 +616,8 @@ function CalculateAcceleration( vVelocity, vTarget, flAcceleration, flDecelerati
 	return vDelta:GetNormalized() * math.min( flDistance, flAcceleration * ( flFrameTime || FrameTime() ) )
 end
 
-local hook = hook
-local hook_Add = hook.Add
-local hook_Remove = hook.Remove
-function AddThinkToEntity( self, func )
-	local n = EntityUniqueIdentifier( self )
-	hook_Add( "Think", n, function()
-		if !IsValid( self ) || func( self ) then hook_Remove( "Think", n ) end
-	end )
-end
-
 // Taken from facepunch. Might wanna edit this sometime.
-hook_Add( "HandlePlayerDrivingNew", "Base", function( ply, plyTable, pVehicle )
+hook.Add( "HandlePlayerDrivingNew", "Base", function( ply, plyTable, pVehicle )
 	if ( !pVehicle.HandleAnimation && pVehicle.GetVehicleClass ) then
 		local c = pVehicle:GetVehicleClass()
 		local t = list.Get( "Vehicles" )[ c ]
@@ -688,7 +680,7 @@ function CEntity:OBBMaxs()
 	return CEntity_OBBMaxsInternal( self )
 end
 
-hook_Add( "CalcMainActivity", "Improvements", function( ply, vel )
+hook.Add( "CalcMainActivity", "Improvements", function( ply, vel )
 	local veh = ply.GAME_pVehicle || ply:GetNW2Entity "GAME_pVehicle"
 
 	if IsValid( veh ) then
@@ -727,6 +719,8 @@ hook.Add( "PlayerFootstep", "Improvements", function( ply, vPos )
 		pEffectData:SetScale( flForce * 5 )
 		util.Effect( "FootstepSplash", pEffectData )
 	end
+
+	if SERVER then ply.GAME_bPlayerFootstep = true end
 end )
 
 function CalculateJumpPower( flHeight ) return ( 2 * GetConVarNumber "sv_gravity" * flHeight ) ^ .5 end
@@ -739,13 +733,13 @@ function SetHumanPlayer( ply )
 	ply:SetWalkSpeed( HUMAN_JOG_SPEED )
 	ply:SetSlowWalkSpeed( HUMAN_WALK_SPEED )
 	ply:SetJumpPower( CalculateJumpPower( HUMAN_JUMP_HEIGHT ) )
-	ply:SetDuckSpeed( .25 )
-	ply:SetUnDuckSpeed( .25 )
+	ply:SetDuckSpeed( 1 / 3 )
+	ply:SetUnDuckSpeed( 1 / 3 )
 	ply:SetCrouchedWalkSpeed( 1 )
 	ply:SetViewOffset( Vector( 0, 0, 56 ) )
 	ply:SetViewOffsetDucked( Vector( 0, 0, 28 ) )
-	ply:SetHull( Vector( -16, -16, 0 ), Vector( 16, 16, 72 ) )
-	ply:SetHullDuck( Vector( -16, -16, 0 ), Vector( 16, 16, 32 ) )
+	ply:SetHull( HULL_HUMAN_MINS, HULL_HUMAN_MAXS )
+	ply:SetHullDuck( HULL_HUMAN_DUCK_MINS, HULL_HUMAN_DUCK_MAXS )
 end
 
 local player_manager_GetPlayerClass = player_manager.GetPlayerClass

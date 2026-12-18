@@ -235,7 +235,7 @@ function SWEP:GetReloadActivity() return ACT_VM_RELOAD end
 
 function SWEP:GetMuzzleFlash() return "MuzzleFlashGeneric" end
 
-local tBlockMuzzleFlashEvents = { [ 20 ] = true, [ 5001 ] = true }
+local tBlockMuzzleFlashEvents = { [ 20 ] = true, [ 21 ] = true, [ 22 ] = true, [ 5001 ] = true }
 function SWEP:FireAnimationEvent( pos, ang, EEvent ) return tBlockMuzzleFlashEvents[ EEvent ] end
 
 SWEP.m_flNextMuzzleFlash = 0

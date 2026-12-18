@@ -384,7 +384,7 @@ hook.Add( "Tick", "Graphics", function()
 
 	trRequestAnalyze.start = vEye
 
-	for flPitch = -33.75, 33.75, ANALYZATION_STEP do
+	for flPitch = -45, 45, ANALYZATION_STEP do
 		for flYaw = -45, 45, ANALYZATION_STEP do
 			aEye[ 1 ] = aEye[ 1 ] + flPitch
 			aEye[ 2 ] = aEye[ 2 ] + flYaw
@@ -456,10 +456,10 @@ hook.Add( "Tick", "Graphics", function()
 
 	local flBrightness = GetBrightness( flFogR, flFogG, flFogB )
 
-	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, 1 - flColorSum ^ .2 + ( 1 - flDeath ) ^ 2 * .5 ) )
+	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, 1 - flColorSum * .5 + ( 1 - flDeath ) ^ 2 * .5 ) )
 
-	flBloomDarken = 0 // math_Remap( flBloom, 0, 1, 1 / 3, .1 )
-	flBloomMultiply = math_Remap( flBloom, 0, 1, .25, 4 )
+	flBloomDarken = ( 1 - flBloom ^ 3 ) * .15 // math_Remap( flBloom, 0, 1, 1 / 3, .1 )
+	flBloomMultiply = math_Remap( flBloom, 0, 1, 1, 4 )
 	flBloomColorMultiply = math_Remap( flBloom, 0, 1, 1, 1.5 )
 
 	flFogDensityMul = math_Approach( flFogDensityMul, math_Remap( math_Clamp( VectorSum( vTargetColor ), 0, 1 ), 0, 1, .2, 1 ), flFrameTime )
@@ -528,9 +528,9 @@ hook.Add( "RenderScreenspaceEffects", "Graphics", function()
 
 	DrawBloom(
 		flBloomDarken, flBloomMultiply,
-		4, // Size X
-		4, // Size Y
-		1, // Passes
+		10, // Size X
+		10, // Size Y
+		10, // Passes
 		flBloomColorMultiply, 1, 1, 1
 	)
 
