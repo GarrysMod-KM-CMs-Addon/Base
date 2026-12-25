@@ -7,6 +7,7 @@
 local random = math.random // random is love, random is life
 
 // TODO: Teach 'em to shoot on the move
+// TODO: Dodging in non-blocked directions
 
 local TraceLine = util.TraceLine
 local max = math.max
@@ -16,6 +17,41 @@ local coroutine_resume = coroutine.resume
 local coroutine_status = coroutine.status
 
 local assert = assert
+
+local function Dodge( self, pSchedule, MyTable, pEnemy )
+	local tValid, iValid = {}, 0
+
+	for sAction, pAction in pairs( MyTable.Dodge ) do
+		if sAction == "BaseClass" then continue end
+
+		local vPoint = pAction.Point( self, 1 )
+
+		local flDot = ( vPoint - self:GetPos() ):GetNormalized():Dot( ( pEnemy:GetPos() - self:GetPos() ):GetNormalized() )
+		if flDot <= -.9 || flDot >= .9 then continue end
+
+		table.insert( tValid, { pAction.Perform, Lerp( 1 - random() * random() * random() * random(), pAction.MinimumSpeed(), pAction.MaximumSpeed() ) } )
+
+		iValid = iValid + 1
+	end
+
+	if iValid > 0 then
+		pSchedule.bDodged = true
+		local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
+		fAction( self, MyTable, flMultiplier )
+	end
+end
+
+// TODO: Properly dodge against things with multiple weapons (e.g., vehicles)
+local function MustDodge( self, pEnemy, pTrueEnemy )
+	if pEnemy.GetShootPos && pEnemy.GetAimVector then
+		return TraceLine( {
+			start = pEnemy:GetShootPos(),
+			endpos = pEnemy:GetShootPos() + pEnemy:GetAimVector() * 999999,
+			mask = MASK_SHOT_HULL,
+			filter = SimpleRelatedFilterDouble( pEnemy, pTrueEnemy )
+		} ).Entity == self
+	end
+end
 
 RegisterSchedule( "PlantToShoot", {
 	Execute = function( self, pSchedule, MyTable )
@@ -54,44 +90,26 @@ RegisterSchedule( "PlantToShoot", {
 			end
 		end
 
-		// TODO: Dodge if it lets us see the enemy
-		// TODO: Also dodge based on if we're pushing a corner and based on where they're aiming
-		// TODO: Probably check IF we can even dodge there too, ahaha
-		if !pSchedule.bDodged && random() <= .25 * MyTable.m_flFrameTime then
-			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+		if MustDodge( self, pEnemy, pTrueEnemy ) || random() <= .1 * MyTable.m_flFrameTime && !TraceLine( {
+			start = self:EyePos(),
+			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
+			mask = MASK_SHOT_HULL,
+			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+		} ).Hit then
+			Dodge( self, pSchedule, MyTable, pEnemy )
 
-			local tr = TraceLine {
-				start = MyTable.GetShootPos( self ),
-				endpos = vEnemy,
-				mask = MASK_SHOT_HULL,
-				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-			}
-
-			if !tr.Hit then
-				pSchedule.bDodged = true
-
-				local tValid, iValid = {}, 0
-	
-				for sAction, pAction in pairs( MyTable.Dodge ) do
-					if sAction == "BaseClass" then continue end
-					table.insert( tValid, { pAction.Perform, math.Rand( pAction.MinimumSpeed(), pAction.MaximumSpeed() ) } )
-					iValid = iValid + 1
-				end
-	
-				if iValid > 0 then
-					local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
-					fAction( self, MyTable, flMultiplier )
-				end
-
+			if IsValid( pEnemy ) then
+				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 				MyTable.vaAimTargetBody = vEnemy
 				MyTable.vaAimTargetPose = vEnemy
-				if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
+
+				if self:Visible( pEnemy ) && MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
 					MyTable.SetSchedule( self, "PlantToShootPlant", MyTable ).bDodged = pSchedule.bDodged
 					return
 				end
-	
-				return
 			end
+
+			return
 		end
 
 		local EDefense, flOptional = MyTable.HandleDefense( self, MyTable )
@@ -127,37 +145,32 @@ RegisterSchedule( "PlantToShootPlant", {
 
 		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
 
-		if !pSchedule.bDodged && !pSchedule.bPreDodged then
-			pSchedule.bPreDodged = true
-			// TODO: Dodge based on if the enemy is aiming at us
-			if random() <= .8 then
+		// We can do this even mid coroutine, because why not?!
+		// Well, unless we're a Combine Hunter. But those aren't in the game yet :)
+		// And, on the second thought, they actualy probably should dodge even when planted.
+
+		if MustDodge( self, pEnemy, pTrueEnemy ) || random() <= 1 / 3 && !TraceLine( {
+			start = self:EyePos(),
+			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
+			mask = MASK_SHOT_HULL,
+			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+		} ).Hit && !pSchedule.bDodged then
+			Dodge( self, pSchedule, MyTable, pEnemy )
+
+			if IsValid( pEnemy ) then
 				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
-	
-				local tr = TraceLine {
-					start = MyTable.GetShootPos( self ),
-					endpos = vEnemy,
-					mask = MASK_SHOT_HULL,
-					filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-				}
-	
-				if !tr.Hit then
-					local tValid, iValid = {}, 0
-		
-					for sAction, pAction in pairs( MyTable.Dodge ) do
-						if sAction == "BaseClass" then continue end
-						table.insert( tValid, { pAction.Perform, math.Rand( pAction.MinimumSpeed(), pAction.MaximumSpeed() ) } )
-						iValid = iValid + 1
-					end
-		
-					if iValid > 0 then
-						local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
-						fAction( self, MyTable, flMultiplier )
-					end
-		
+				MyTable.vaAimTargetBody = vEnemy
+				MyTable.vaAimTargetPose = vEnemy
+
+				if self:Visible( pEnemy ) && MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
 					return
 				end
 			end
+
+			return
 		end
+
+		pSchedule.bPreDodged = true
 
 		if !pSchedule.bInitialized then
 			pSchedule.bInitialized = true
@@ -218,42 +231,21 @@ RegisterSchedule( "PlantToShootPlant", {
 					// TODO: Handle this, duh xD
 				else return end
 			end
-
-			pSchedule.bDodged = nil
-
-			if random() <= .5 then
-				pSchedule.bDodged = true
-
-				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 	
-				local tr = TraceLine {
-					start = MyTable.GetShootPos( self ),
-					endpos = vEnemy,
-					mask = MASK_SHOT_HULL,
-					filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-				}
+			if MustDodge( self, pEnemy, pTrueEnemy ) || random() <= 1 / 3 && !TraceLine( {
+				start = self:EyePos(),
+				endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
+				mask = MASK_SHOT_HULL,
+				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+			} ).Hit && !pSchedule.bDodged then
+				Dodge( self, pSchedule, MyTable, pEnemy )
 	
-				if !tr.Hit then
-					local tValid, iValid = {}, 0
-		
-					for sAction, pAction in pairs( MyTable.Dodge ) do
-						if sAction == "BaseClass" then continue end
-						table.insert( tValid, { pAction.Perform, math.Rand( pAction.MinimumSpeed(), pAction.MaximumSpeed() ) } )
-						iValid = iValid + 1
-					end
-		
-					if iValid > 0 then
-						local fAction, flMultiplier = unpack( tValid[ random( iValid ) ] )
-						fAction( self, MyTable, flMultiplier )
-					end
-		
-					return
-				end
+				return
 			end
 
 			local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
-			pNew.bDodged = pSchedule.bDodged
 			if MyTable.bEnemyInTheFrickingWay then pNew.flTimer = ( 1 - random() * random() ) * 2 end
+
 			return
 		end
 

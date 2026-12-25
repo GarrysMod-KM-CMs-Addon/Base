@@ -76,61 +76,6 @@ RegisterSchedule( "Idle", { Execute = function( self, pSchedule, MyTable )
 	if !pSchedule.vGoal then
 		local tAllies = MyTable:GetAlliesByClass()
 
-		if !MyTable.bCantUse then
-			local flAlarm, vPos, pAlarm = math.huge, MyTable.GetShootPos( self ), NULL // NULL because ent.pAlarm ( if nil ) == pAlarm ( which is nil )
-			local t = __ALARMS__[ MyTable.Classify( self, MyTable ) ]
-			if t then
-				for ent in pairs( t ) do
-					if !IsValid( ent ) || !ent.bIsOn then continue end
-					local d = ent:NearestPoint( vPos ):DistToSqr( vPos )
-					if d >= flAlarm then continue end
-					local b
-					if tAllies then
-						for pAlly in pairs( tAllies ) do
-							if !IsValid( pAlly ) || pAlly == self then continue end
-							local pSchedule = pAlly.Schedule
-							if pSchedule && pSchedule.pAlarm == pAlarm then b = true break end
-						end
-					end
-					if b then continue end
-					pAlarm, flAlarm = ent, d
-				end
-			end
-
-			if IsValid( pAlarm ) then
-				local s = MyTable.SetSchedule( self, "PullAlarm", MyTable )
-				s.bOff = true
-				s.pAlarm = pAlarm
-				return
-			end
-
-			t = __ALARMS__[ CLASS_NONE ]
-			if t then
-				for ent in pairs( t ) do
-					if !IsValid( ent ) || !ent.bIsOn then continue end
-					local d = ent:NearestPoint( vPos ):DistToSqr( vPos )
-					if d >= flAlarm || Either( ent.flAudibleDistSqr == 0, self:Visible( ent ), d >= ent.flAudibleDistSqr ) then continue end
-					local b
-					if tAllies then
-						for pAlly in pairs( tAllies ) do
-							if !IsValid( pAlly ) || pAlly == self then continue end
-							local pSchedule = pAlly.Schedule
-							if pSchedule && pSchedule.pAlarm == pAlarm then b = true break end
-						end
-					end
-					if b then continue end
-					pAlarm, flAlarm = ent, d
-				end
-			end
-
-			if IsValid( pAlarm ) then
-				local s = MyTable.SetSchedule( self, "PullAlarm", MyTable )
-				s.bOff = true
-				s.pAlarm = pAlarm
-				return
-			end
-		end
-
 		local pArea, vec = self:GetLastKnownArea() || navmesh.GetNearestNavArea( self:GetPos() )
 		if !pArea then
 			pSchedule.flStandTime = CurTime() + math.Rand( MyTable.flIdleStandTimeMin, MyTable.flIdleStandTimeMax )

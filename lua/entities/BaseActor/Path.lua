@@ -285,12 +285,12 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 	local pLocomotion = self.loco
 
 	local flLookAhead = self:OBBMaxs()[ 1 ] * 3
-	if pPath:GetMinLookAheadDistance() != f then pPath:SetMinLookAheadDistance( flLookAhead ) end
+	if pPath:GetMinLookAheadDistance() != flLookAhead then pPath:SetMinLookAheadDistance( flLookAhead ) end
 
 	local flTolerance = flToleranceOverride || self:OBBMaxs()[ 1 ]
 	if pPath:GetGoalTolerance() != flTolerance then pPath:SetGoalTolerance( flTolerance ) end
 
-	local flStepHeight = self.vHullMaxs[ 3 ] * .25
+	local flStepHeight = self.vHullMaxs[ 3 ] * .5
 	if pLocomotion:GetStepHeight() != flStepHeight then pLocomotion:SetStepHeight( flStepHeight ) end
 
 	if !self:IsOnGround() then
@@ -346,7 +346,8 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 		local vNextGoalPos = pNextGoal.pos
 		local flVerticality = vNextGoalPos[ 3 ] - self:GetPos()[ 3 ]
 
-		if pGoal.type == 2 || pGoal.type == 3 || flVerticality >= self.loco:GetStepHeight() && flVerticality > vNextGoalPos:Distance2D( self:GetPos() ) then
+		// TODO: Check if there's a slope
+		if pGoal.type == 2 || pGoal.type == 3 || flVerticality >= self.loco:GetStepHeight() && flVerticality > vNextGoalPos:Distance2D( self:GetPos() ) * 2 / 3 then
 			self.flJumpedTime = CurTime() + math.random() * math.random() * 2
 
 			if fJump && fJump( self, vNextGoalPos ) then return end
@@ -428,7 +429,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 			if trBack.Hit then
 				if bLeft && bRight then
 					if math.random( 2 ) == 1 then
-						self.vNavigationAvoidDirection = -aVelocity:Right()
+						self.vNavigationAvoidDirection = -( aVelocity:Right() )
 					else
 						self.vNavigationAvoidDirection = aVelocity:Right()
 					end
@@ -436,7 +437,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 					return
 				elseif bLeft then
 					self.flNavigationAvoidTime = CurTime() + math.random() * math.random() * 2
-					self.vNavigationAvoidDirection = -aVelocity:Right()
+					self.vNavigationAvoidDirection = -( aVelocity:Right() )
 					return
 				else
 					self.flNavigationAvoidTime = CurTime() + math.random() * math.random() * 2
@@ -447,7 +448,7 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 				if bLeft && bRight then
 					if math.random( 2 ) == 1 then
 						if math.random( 2 ) == 1 then
-							self.vNavigationAvoidDirection = -aVelocity:Right()
+							self.vNavigationAvoidDirection = -( aVelocity:Right() )
 						else
 							self.vNavigationAvoidDirection = aVelocity:Right()
 						end
@@ -457,13 +458,13 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 				elseif bLeft then
 					if math.random( 2 ) == 1 then
 						self.flNavigationAvoidTime = CurTime() + math.random() * math.random() * 2
-						self.vNavigationAvoidDirection = -aVelocity:Right()
+						self.vNavigationAvoidDirection = -( aVelocity:Right() )
 						return
 					end
 				elseif bRight then
 					if math.random( 2 ) == 1 then
 						self.flNavigationAvoidTime = CurTime() + math.random() * math.random() * 2
-						self.vNavigationAvoidDirection = -aVelocity:Right()
+						self.vNavigationAvoidDirection = aVelocity:Right()
 						return
 					end
 				end

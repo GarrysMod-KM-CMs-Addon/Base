@@ -419,16 +419,10 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 		}
 
 		if tr.Hit then
-			// This can sometimes help if stuck
-			pLocomotion:SetDesiredSpeed( flSpeed )
-			pLocomotion:SetAcceleration( flSpeed )
-			pLocomotion:SetDeceleration( flSpeed )
-			pLocomotion:Approach( self:GetPos(), 1 )
-
 			// Try to avoid crouching into walls
 			// I know this doesn't do anything against gates (like on gm_mallparking),
 			// but that's fine, as we need to make an "enemy unreachable" schedule sometime
-			if !util.TraceHull( {
+			if util.TraceHull( {
 				start = vMe,
 				endpos = v,
 				mins = vDuckMins,
@@ -439,6 +433,12 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 				end,
 				mask = MASK_SOLID
 			} ).Hit then
+				// This can sometimes help if stuck
+				pLocomotion:SetDesiredSpeed( flSpeed )
+				pLocomotion:SetAcceleration( flSpeed )
+				pLocomotion:SetDeceleration( flSpeed )
+				pLocomotion:Approach( self:GetPos() + self:GetForward() * self:BoundingRadius(), 1 )
+			else
 				pLocomotion:SetDesiredSpeed( 1 )
 				pLocomotion:SetAcceleration( 1 )
 				pLocomotion:SetDeceleration( 1 )
@@ -461,6 +461,14 @@ function ENT:DoRootMotionSequence( sSequence, flSpeed, bInstant, MyTable, flPos,
 	MyTable = MyTable || CEntity_GetTable( self )
 
 	local pLocomotion = MyTable.loco
+
+	local vMins, vMaxs = self:OBBMins(), self:OBBMaxs()
+
+	vMins[ 3 ] = vMins[ 3 ] + pLocomotion:GetStepHeight()
+
+	local vDuckMins, vDuckMaxs = Vector( MyTable.vHullDuckMins || MyTable.vHullMins ), Vector( MyTable.vHullDuckMaxs || MyTable.vHullMaxs )
+
+	vDuckMins[ 3 ] = vDuckMins[ 3 ] + pLocomotion:GetStepHeight()
 
 	local iSequence = self:LookupSequence( sSequence )
 
@@ -507,10 +515,10 @@ function ENT:DoRootMotionSequence( sSequence, flSpeed, bInstant, MyTable, flPos,
 			mask = MASK_SOLID
 		}
 
-		if tr.Hit then
+		if !tr.Hit then
 			self:SetPos( v )
 			self:SetAngles( a )
-			self:SetCrouchTarget( flCrouchTarget || 1 )
+			self:SetCrouchTarget( 1 ) // This is useless lmao
 		end
 	end )
 end

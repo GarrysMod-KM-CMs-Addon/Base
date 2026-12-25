@@ -203,7 +203,7 @@ function ENT:Think()
 	local vMove = self.m_vMove
 	if vMove then
 		local pPhys = self:GetPhysicsObject()
-		pPhys:AddVelocity( CalculateAcceleration( pPhys:GetVelocity(), vMove, self.flAcceleration ) )
+		pPhys:AddVelocity( DEPRECATED_CalculateAcceleration( pPhys:GetVelocity(), vMove, self.flAcceleration ) )
 	end
 	self.m_vMove = nil
 	local aTurn = self.m_aTurn

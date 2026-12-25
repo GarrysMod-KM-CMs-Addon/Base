@@ -120,7 +120,6 @@ end
 include "Schedules/Vehicle/Base.lua"
 
 include "Schedules/Idle.lua"
-include "Schedules/PullAlarm.lua"
 include "Schedules/Startle.lua"
 include "Schedules/PickUpGun.lua"
 include "Schedules/Alert.lua"

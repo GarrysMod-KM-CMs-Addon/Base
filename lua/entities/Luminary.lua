@@ -195,8 +195,8 @@ function ENT:Update( MyTable )
 	pSurround:SetShadowFilter( 0 )
 	pSurround:SetNearZ( math_max( tonumber( self:GetMinDistance() ), 10 ) )
 	pSurround:SetColor( self:GetLightColor():ToColor() )
-	if self:GetBrightness() > 512 then pSurround:SetBrightness( .07 * ( self:GetBrightness() / 512 ) ^ .01 )
-	else pSurround:SetBrightness( .07 ) end
+	if self:GetBrightness() > 512 then pSurround:SetBrightness( .06 * ( self:GetBrightness() / 512 ) ^ .01 )
+	else pSurround:SetBrightness( .06 ) end
 
 	local flHit = ( self:GetAmbientDistance() / self:GetDistance() ) ^ .1
 
@@ -211,8 +211,8 @@ function ENT:Update( MyTable )
 
 	pSurround:SetFarZ( self:GetAmbientDistance() )
 
-	local r = math_Clamp( self:GetTrueDistance() / self:GetDistance() * ( 1 / AMBIENT_SIZE ), .01, 1 ) ^ 2
-	pSurround:SetQuadraticAttenuation( 100 * r * r )
+	local r = math_Clamp( self:GetAmbientDistance() / ( self:GetDistance() * AMBIENT_SIZE ), .05, 1 )
+	pSurround:SetLinearAttenuation( 200/* / r*/ )
 
 	pSurround:Update()
 end

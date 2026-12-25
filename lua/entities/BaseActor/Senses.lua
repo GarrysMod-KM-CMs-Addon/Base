@@ -48,30 +48,31 @@ ENT.flVisionPitch = 30
 
 function ENT:CanSee( vec, MyTable )
 	MyTable = MyTable || CEntity_GetTable( self )
-	local veh, ent
+
+	local tFilter
+
 	if isentity( vec ) then
 		if !IsValid( vec ) then return end
-		local TheirTable = CEntity_GetTable( vec )
-		veh = TheirTable.GAME_pVehicle
+
+		tFilter = SimpleRelatedFilterDouble( self, vec )
+
 		if MyTable.bCantSeeUnderWater && CEntity_WaterLevel( vec ) == 3 then return end
-		ent = vec
+
 		vec = CEntity_GetPos( vec ) + CEntity_OBBCenter( vec )
-	end
-	local t = { self }
-	if IsValid( ent ) then insert( t, ent ) end
-	if IsValid( veh ) then insert( t, veh ) end
-	veh = self.GAME_pVehicle
-	if IsValid( veh ) then insert( t, veh ) end
+	else tFilter = SimpleRelatedFilter( self ) end
+
 	if MyTable.bVisNot360 then
-		local des, aim = ( vec - MyTable.GetShootPos( self ) ):Angle(), MyTable.aAim || CEntity_GetAngles( self )
-		if math_abs( math_AngleDifference( des.y, aim.y ) ) > MyTable.flVisionYaw then return end
-		if !IsValid( veh ) && math_abs( math_AngleDifference( des.p, aim.p ) ) > MyTable.flVisionPitch then return end
+		local pThere = ( vec - MyTable.GetShootPos( self ) ):Angle()
+		local pAim = MyTable.aAim || CEntity_GetAngles( self )
+		if math_abs( math_AngleDifference( pThere[ 2 ], pAim[ 2 ] ) ) > MyTable.flVisionYaw then return end
+		if math_abs( math_AngleDifference( pThere[ 1 ], pAim[ 1 ] ) ) > MyTable.flVisionPitch then return end
 	end
+
 	return !util_TraceLine( {
 		start = MyTable.GetShootPos( self ),
 		endpos = vec,
 		mask = MASK_VISIBLE_AND_NPCS,
-		filter = t
+		filter = tFilter
 	} ).Hit
 end
 
@@ -584,6 +585,7 @@ end
 // NOTE: pEntity can be an ally!
 function ENT:DLG_Startle(/* pEntity, MyTable */) end
 
+// TODO: Update memory of drivers if it's a vehicle
 local math_max = math.max
 function ENT:OnHeardSomething( Other, Data )
 	local MyTable = CEntity_GetTable( self )

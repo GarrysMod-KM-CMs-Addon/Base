@@ -48,7 +48,7 @@ RegisterSchedule( "VehicleAirMoveToLoS", { Execute = function( self, pSchedule, 
 	// If we can't see them from there, tell engage to find us a new point...
 	if tr.Hit then MyTable.SetSchedule( self, "VehicleAirEngage", MyTable ) return end
 
-	pVehicle:Move( CalculateVelocity( vPoint, vCenter, pVehicle:GetPhysicsObject():GetVelocity(), pVehicle.flTopSpeed, pVehicle.flAcceleration ) )
+	pVehicle:Move( DEPRECATED_CalculateVelocity( vPoint, vCenter, pVehicle:GetPhysicsObject():GetVelocity(), pVehicle.flTopSpeed, pVehicle.flAcceleration ) )
 	if vCenter:DistToSqr( vPoint ) <= ( pVehicle:BoundingRadius() * pVehicle:BoundingRadius() ) then
 		MyTable.SetSchedule( self, "VehicleAirEngage", MyTable )
 	end

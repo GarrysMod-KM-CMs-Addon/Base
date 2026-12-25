@@ -163,11 +163,6 @@ function ENT:OnKilled( dmg )
 	if self.bDead then return true end
 	self.bDead = true
 	for wep in pairs( self.tWeapons ) do self:DropWeapon( wep ) end
-	local pAttacker = dmg:GetAttacker()
-	if IsValid( pAttacker ) then
-		local fAddFrags = pAttacker.AddFrags
-		if fAddFrags then fAddFrags( pAttacker, math_max( 1, math_ceil( self:GetMaxHealth() / 100 ) ) ) end
-	end
 	timer.Simple( .1, function()
 		for pActor in pairs( __ACTOR_LIST__ ) do
 			if !pActor:CanSee( self ) then continue end
@@ -366,8 +361,12 @@ function ENT:Think()
 end
 
 local FL_OBJECT = FL_OBJECT
+local MASK_PLAYERSOLID = MASK_PLAYERSOLID
+
 function ENT:Initialize()
 	self:AddFlags( FL_OBJECT )
+
+	self:SetSolidMask( MASK_PLAYERSOLID )
 
 	__ACTOR_LIST__[ self ] = true
 

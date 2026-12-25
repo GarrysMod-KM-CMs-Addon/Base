@@ -12,8 +12,8 @@ RegisterSchedule( "VehicleAirEngage", { Execute = function( self, pSchedule, MyT
 	local vCenter = self:GetPos() + self:OBBCenter()
 	local f = pVehicle:BoundingRadius() * 2
 	if vCenter:DistToSqr( pSchedule.vPoint ) <= ( f * f ) then
-		pVehicle:Move( CalculateVelocity( pSchedule.vPoint, vCenter, pVehicle:GetPhysicsObject():GetVelocity(), pVehicle.flTopSpeed * .1, pVehicle.flAcceleration ) )
-	else pVehicle:Move( CalculateVelocity( pSchedule.vPoint, vCenter, pVehicle:GetPhysicsObject():GetVelocity(), pVehicle.flTopSpeed, pVehicle.flAcceleration ) ) end
+		pVehicle:Move( DEPRECATED_CalculateVelocity( pSchedule.vPoint, vCenter, pVehicle:GetPhysicsObject():GetVelocity(), pVehicle.flTopSpeed * .1, pVehicle.flAcceleration ) )
+	else pVehicle:Move( DEPRECATED_CalculateVelocity( pSchedule.vPoint, vCenter, pVehicle:GetPhysicsObject():GetVelocity(), pVehicle.flTopSpeed, pVehicle.flAcceleration ) ) end
 	local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 	local dToEnemy = vEnemy - vCenter
 	local a = dToEnemy:Angle()
@@ -21,6 +21,8 @@ RegisterSchedule( "VehicleAirEngage", { Execute = function( self, pSchedule, MyT
 	a[ 1 ] = 0
 	a[ 3 ] = 0
 	pVehicle:Turn( a )
+
+	// TODO: Use the modern interface system like the IRVING
 	pVehicle:AimWeapon( vEnemy )
 
 	if !MyTable.bHoldFire && pVehicle:MachineGunWeaponCanHit( vEnemy, pTrueEnemy ) && pVehicle:MachineGunWeaponHits( vEnemy, pTrueEnemy ) then
