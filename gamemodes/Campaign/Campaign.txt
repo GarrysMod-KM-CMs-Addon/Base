@@ -1,0 +1,7 @@
+"Campaign" {
+	"base" "base"
+	"title" "Campaign"
+	"maps" "^campaign_|lobby"
+	"category" "other"
+	"menusystem" "1"
+}
