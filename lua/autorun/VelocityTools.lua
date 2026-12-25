@@ -12,6 +12,8 @@ function CalculateSimpleAccelerationAndDecelerationSet( vCurrent, vTarget, flAcc
 	return vCurrent + ( vDelta / flDist ) * flStep
 end
 
+local Clamp = math.Clamp
+
 function CalculateSimpleAccelerationAndDecelerationSetPlanar( vForward, vRight, vUp, vCurrent, vTarget, flTopSpeed, flAcceleration, flDeceleration, flDeltaTime )
 	local flUpVel = vCurrent:Dot( vUp )
 	local vCurrentPlanar = vCurrent - vUp * flUpVel
@@ -34,19 +36,20 @@ function CalculateSimpleAccelerationAndDecelerationSetPlanar( vForward, vRight, 
 		vResultPlanar = flDist <= flStep && vDesiredPlanar || ( vCurrentPlanar + ( vDelta / flDist ) * flStep )
 	end
 
-	local flPlanarFrac = flTopSpeed > 0 && math.Clamp( vResultPlanar:Length() / flTopSpeed, 0, 1 ) || 0
+	local flPlanarFrac = flTopSpeed > 0 && Clamp( vResultPlanar:Length() / flTopSpeed, 0, 1 ) || 0
 
 	return vResultPlanar + vUp * flUpVel, flPlanarFrac
 end
 
+local abs = math.abs
+
 local function StepScalarRate( flCurrent, flDesired, flAcceleration, flDeceleration, flDeltaTime )
 	local flDelta = flDesired - flCurrent
-	local flDist = math.abs( flDelta )
+	local flDist = abs( flDelta )
 
 	if flDist <= 0 then return flDesired end
 
-	local bDecelerating = math.abs( flDesired ) < math.abs( flCurrent ) || ( flCurrent * flDesired ) < 0
-	local flStep = ( bDecelerating && flDeceleration || flAcceleration ) * flDeltaTime
+	local flStep = ( ( abs( flDesired ) < abs( flCurrent ) || ( flCurrent * flDesired ) < 0 ) && flDeceleration || flAcceleration ) * flDeltaTime
 
 	if flDist <= flStep then return flDesired end
 
@@ -87,7 +90,7 @@ function DEPRECATED_CalculateVelocity( vTarget, vPos, vCurrent, flSpeed, flAccel
 	local flDistance = vDelta:Length()
 	if flDistance == 0 then return Vector() end
 	local vDir = vDelta:GetNormalized()
-	return vCurrent + vDir * math.Approach( vCurrent:Length(), math_min( flSpeed, ( flAcceleration * flDistance ) ^ .5 ), flAcceleration * ( flFrameTime || FrameTime() ) )
+	return vCurrent + vDir * math.Approach( vCurrent:Length(), math.min( flSpeed, ( flAcceleration * flDistance ) ^ .5 ), flAcceleration * ( flFrameTime || FrameTime() ) )
 end
 
 // Ditto

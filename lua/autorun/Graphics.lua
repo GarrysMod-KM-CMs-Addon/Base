@@ -341,7 +341,6 @@ local function SendLuminosity()
 end
 
 local flViewAverage = 0
-local flViewAverageFog = 0
 
 local flRealViewDistance = 0
 
@@ -367,8 +366,7 @@ local function CalculateDepthOfField( vEye, flFrameTime )
 		end
 	}
 
-	flRealViewDistance = tr.Fraction * TRACE_HUGE_LENGTH * 1.2 * ( UNIVERSAL_FOV / EyeFoV() ) ^ .5
-	flDistance = Lerp( 1 / 3, flViewAverage * 1.5, flRealViewDistance )
+	flDistance = tr.Fraction * TRACE_HUGE_LENGTH * 1.2
 
 	flDepthOfField = Lerp(
 		FRILerpRate( 15, flFrameTime ),
@@ -457,7 +455,6 @@ local function Analyze( vEye )
 	flViewAverage = ( flViewAverage / flPasses ) ^ .5
 
 	CVector_Div( vColor, flPasses )
-	CVector_Mul( vColor, 2 )
 end
 
 local flLastTickCall = RealTime()
@@ -487,7 +484,7 @@ hook.Add( "Tick", "Graphics", function()
 	flFogB = math_Approach( flFogB, vTargetColor[ 3 ] ^ .75 * 255, 32 * flFrameTime )
 
 	local flBrightness = GetBrightnessVector( vColor )
-	local flMult = flBrightness < .5 && math_Remap( flBrightness, 0, .5, 0, 1 ) ^ .5 || math_Remap( flBrightness, .5, 1, 1, 0 ) ^ .5
+	local flMult = flBrightness < .5 && math_Clamp( math_Remap( flBrightness, 0, .5, 0, 1 ) ^ .5, 0, 1 ) || math_Clamp( math_Remap( flBrightness, .5, 1, 1, 0 ), 0, 1 ) ^ .5
 	flCorrectR = math_Approach( flCorrectR, ( vColor[ 1 ] * flMult ) ^ .5, .5 * flFrameTime )
 	flCorrectG = math_Approach( flCorrectG, ( vColor[ 2 ] * flMult ) ^ .5, .5 * flFrameTime )
 	flCorrectB = math_Approach( flCorrectB, ( vColor[ 3 ] * flMult ) ^ .5, .5 * flFrameTime )
@@ -502,19 +499,19 @@ hook.Add( "Tick", "Graphics", function()
 
 	if !pLocalPlayer:Alive() then flDeath = 0 end
 
-	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, ( 1 - flColorSum + ( 1 - flDeath ) ^ 2 * .5 ) ^ 1.5 ) )
+	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, ( 1 - flColorSum ^ .5 + ( 1 - flDeath ) ^ 2 * .5 ) ^ 1.5 ) )
 
 	g_pDrawColorModify[ "$pp_colour_addr" ] = flCorrectR * ( .1 + flBloom / 3 )
 	g_pDrawColorModify[ "$pp_colour_addg" ] = flCorrectG * ( .1 + flBloom / 3 )
 	g_pDrawColorModify[ "$pp_colour_addb" ] = flCorrectB * ( .1 + flBloom / 3 )
-
+	
 	g_pDrawColorModify[ "$pp_colour_mulr" ] = flCorrectR * 5
 	g_pDrawColorModify[ "$pp_colour_mulg" ] = flCorrectG * 5
 	g_pDrawColorModify[ "$pp_colour_mulb" ] = flCorrectB * 5
 
 	g_pDrawColorModify[ "$pp_colour_brightness" ] = 0
 	g_pDrawColorModify[ "$pp_colour_contrast" ] = 1 + flBloom ^ 1.2 * 2.5
-	g_pDrawColorModify[ "$pp_colour_colour" ] = 1 + flBloom * .14
+	g_pDrawColorModify[ "$pp_colour_colour" ] = 1 
 
 	DOFModeHack( true )
 
@@ -546,11 +543,11 @@ hook.Add( "Tick", "Graphics", function()
 
 	local flBrightness = GetBrightness( flFogR, flFogG, flFogB )
 
-	flBloomDarken = math_Remap( flBloom ^ .8, 0, 1, .21, .16 )
+	flBloomDarken = math_Remap( flBloom ^ .8, 0, 1, .4, .16 )
 	flBloomMultiply = math_Remap( flBloom ^ 1.5, 0, 1, 2 / 3, 4.2 )
 	flBloomColorMultiply = math_Remap( flBloom ^ 1.2, 0, 1, 1, 1.4 )
 
-	flFogDistance = Lerp( FRILerpRate( 2, flFrameTime ), flFogDistance, Lerp( math.Clamp( math.abs( flViewAverage * ( 2 - flBloom ) - flRealViewDistance ) / pLocalPlayer:BoundingRadius() * 25, 0, 1 ), flViewAverage * ( 2 - flBloom ), flRealViewDistance ) )
+	flFogDistance = Lerp( FRILerpRate( 2, flFrameTime ), flFogDistance, flViewAverage * ( 2 - flBloom ) )
 
 	local flBrightness = GetBrightnessVector( vTargetColor ) * 1.75
 

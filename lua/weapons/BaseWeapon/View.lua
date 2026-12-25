@@ -228,8 +228,8 @@ function SWEP:CalcView( ply, pos, ang )
 
 				local flBreathe = RealTime() * 18
 
-				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 8
-				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 8
+				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 4
+				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 4
 
 				vTargetAngle[ 1 ] = vTargetAngle[ 1 ] + math_cos( flBreathe ) * ( 1 + 1 / 3 ) * f
 				vTargetAngle[ 2 ] = vTargetAngle[ 2 ] + math_sin( flBreathe * .5 ) * ( 1 + 1 / 3 ) * f
@@ -245,8 +245,8 @@ function SWEP:CalcView( ply, pos, ang )
 
 				local flMult = MyTable.flAimMultiplier * f
 
-				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 3 * flMult
-				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 3 * flMult
+				vViewTargetAdd[ 2 ] = vViewTargetAdd[ 2 ] + math_sin( flBreathe * .5 ) * f * 2 * flMult
+				vViewTargetAdd[ 3 ] = vViewTargetAdd[ 3 ] + ( 1 - math_abs( math_sin( flBreathe * .5 ) ) ) * f * 2 * flMult
 
 				vTargetAngle:Add( Vector( math_sin( flBreathe ), math_cos( flBreathe * .5 ), math_sin( flBreathe * .5 ) ) * ( flMult * .5 ) )
 
@@ -1022,9 +1022,9 @@ function SWEP:CalcViewModelView( _, pos, ang )
 
 	local flMultiplier = MyTable.flAimMultiplier
 	if bZoom then
-		flMultiplier = math_max( 0, MyTable.flAimMultiplier - ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * flMultiplier ^ .8 * flFrameTime )
+		flMultiplier = math_max( 0, MyTable.flAimMultiplier - ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * flMultiplier ^ 1.1 * flFrameTime )
 	else
-		flMultiplier = min( 1, MyTable.flAimMultiplier + ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * ( 1 - flMultiplier ) ^ .8 * flFrameTime )
+		flMultiplier = min( 1, MyTable.flAimMultiplier + ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * ( 1 - flMultiplier ) ^ 1.1 * flFrameTime )
 	end
 
 	MyTable.flAimMultiplier = flMultiplier

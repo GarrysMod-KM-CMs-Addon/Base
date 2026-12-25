@@ -396,7 +396,7 @@ hook.Add( "PlayerSwitchFlashlight", "GameImprovements", function( ply )
 			ply.GAME_pFlashlight:Remove()
 		end
 
-		return
+		return false
 	end
 
 	if IsValid( ply.GAME_pFlashlight ) then
