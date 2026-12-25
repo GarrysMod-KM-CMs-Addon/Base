@@ -1,5 +1,24 @@
 DMG_RAYLEIGH = DMG_CLUB + DMG_SONIC + DMG_BLAST
 
+local GetTimeScale = game.GetTimeScale
+
+local l_flTimeScale = GetConVarNumber "host_timescale"
+
+local tonumber = tonumber
+
+cvars.AddChangeCallback( "host_timescale", function( _, _, flNew )
+	flNew = tonumber( flNew )
+	if flNew then l_flTimeScale = flNew end
+end, "TimeScale()" )
+
+function TimeScale() return GetTimeScale() * l_flTimeScale end
+
+function NameOf( pEntity )
+	local fNick = pEntity.Nick
+	if fNick then return fNick( pEntity ) end
+	return "#" .. pEntity:GetClass()
+end
+
 if CLIENT then
 	hook.Add( "OnEntityCreated", "Improvements", function( pEntity )
 		pEntity.GAME_flCreationDate = CurTime()
@@ -133,16 +152,22 @@ sound.Add {
 local Rand = math.Rand
 local Decal = util.Decal
 
+local RED_BLOOD_SPLATTER_TIGHTEN_O_FACTOR = 1.5
+
 function RED_BLOOD_SPLATTER( self, pDamage )
 	local bFallDamage = pDamage:IsDamageType( DMG_CRUSH )
 
-	if bFallDamage && !self.bNoBoneCrunchSounds then
+	local bDoCrunch = bFallDamage && !self.bNoBoneCrunchSounds
+
+	if bDoCrunch then
 		if pDamage:GetDamage() > 30 then
+			bDoCrunch = nil
 			if pDamage:GetDamage() > 50 then
 				self:EmitSound "BoneFleshyBreakQ"
 				self:EmitSound "BoneFleshyCrackQ"
 			else self:EmitSound "BoneFleshyBreak" end
 		elseif pDamage:GetDamage() > 5 then
+			bDoCrunch = nil
 			if pDamage:GetDamageForce():Length() > 800 then
 				self:EmitSound "BoneFleshyCrackQ"
 				self:EmitSound "BoneFleshyCrackQ"
@@ -180,8 +205,6 @@ function RED_BLOOD_SPLATTER( self, pDamage )
 
 	local flHolyShitMultiplier, flMaxHealth
 
-	local flSpread = 1
-
 	if bFallDamage then
 		flHolyShitMultiplier = 2 + flBlood
 		flMaxHealth = ( self.GAME_flOldMaxHealth || self:GetMaxHealth() ) * .5
@@ -195,25 +218,35 @@ function RED_BLOOD_SPLATTER( self, pDamage )
 	local vPosition = self:NearestPoint( vDamage )
 	local aAim = vForce:Angle()
 
-	local f = math.Clamp( 2 * pDamage:GetDamage() / flMaxHealth, 1, 4 ) * Rand( 1, 2 ) * flHolyShitMultiplier
+	local flSpread = 1
+
+	local f = math.Clamp( 2 * pDamage:GetDamage() ^ 1.2 / flMaxHealth, 1, 12 ) * Rand( 1, 2 ) * flHolyShitMultiplier
 	if f < 1 then
 		if Rand( 0, 1 / f ) <= 1 then
-			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			if bDoCrunch == nil then self:EmitSound "BoneFleshyCrack" bDoCrunch = true end
+			local flDistance = flForce * Rand( .5, 1 ) ^ 1.5
+			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) ^ RED_BLOOD_SPLATTER_TIGHTEN_O_FACTOR * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flDistance, self )
 		end
 	else
+		if bDoCrunch == nil then self:EmitSound "BoneFleshyCrack" bDoCrunch = true end
 		for i = 0, f do
-			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			local flDistance = flForce * Rand( .5, 1 ) ^ 1.5
+			Decal( "Blood", vPosition, vPosition + ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) ^ RED_BLOOD_SPLATTER_TIGHTEN_O_FACTOR * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flDistance, self )
 		end
 	end
 
 	flForce = flForce / 3
 	if f < 1 then
 		if Rand( 0, 1 / f ) <= 1 then
-			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			if bDoCrunch == nil then self:EmitSound "BoneFleshyCrack" bDoCrunch = true end
+			local flDistance = flForce * Rand( .5, 1 ) ^ 1.5
+			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) ^ RED_BLOOD_SPLATTER_TIGHTEN_O_FACTOR * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flDistance, self )
 		end
 	else
+		if bDoCrunch == nil then self:EmitSound "BoneFleshyCrack" bDoCrunch = true end
 		for i = 0, f do
-			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flForce * Rand( .5, 1 ) ^ 1.5, self )
+			local flDistance = flForce * Rand( .5, 1 ) ^ 1.5
+			Decal( "Blood", vPosition, vPosition - ( aAim:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) ^ RED_BLOOD_SPLATTER_TIGHTEN_O_FACTOR * flSpread * aAim:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * flSpread * aAim:Up() ):GetNormalized() * flDistance, self )
 		end
 	end
 end
@@ -223,37 +256,75 @@ local insert = table.insert
 
 function SimpleRelatedFilter( pEntity )
 	local tFilter = { pEntity }
+
 	local pVehicle = pEntity.GAME_pVehicle
 	if IsValid( pVehicle ) then insert( tFilter, pVehicle ) end
+
+	local pGlideGetVehicle = pEntity.GlideGetVehicle
+	if pGlideGetVehicle then
+		pGlideGetVehicle = pGlideGetVehicle( pEntity )
+		if IsValid( pGlideGetVehicle ) then insert( tFilter, pGlideGetVehicle ) end
+	end
+
 	return tFilter
 end
 
 function SimpleRelatedFilterDouble( pEntity, pEnemy )
 	local tFilter = { pEntity, pEnemy }
+
 	local pVehicle = pEntity.GAME_pVehicle
 	if IsValid( pVehicle ) then insert( tFilter, pVehicle ) end
+
+	local pGlideGetVehicle = pEntity.GlideGetVehicle
+	if pGlideGetVehicle then
+		pGlideGetVehicle = pGlideGetVehicle( pEntity )
+		if IsValid( pGlideGetVehicle ) then insert( tFilter, pGlideGetVehicle ) end
+	end
+
+	local pVehicle = pEnemy.GAME_pVehicle
+	if IsValid( pVehicle ) then insert( tFilter, pVehicle ) end
+
+	local pGlideGetVehicle = pEnemy.GlideGetVehicle
+	if pGlideGetVehicle then
+		pGlideGetVehicle = pGlideGetVehicle( pEnemy )
+		if IsValid( pGlideGetVehicle ) then insert( tFilter, pGlideGetVehicle ) end
+	end
+
 	return tFilter
 end
 
 local SimpleRelatedFilter = SimpleRelatedFilter
 local SimpleRelatedFilterDouble = SimpleRelatedFilterDouble
 
-function SimpleRelatedFilterSingleDouble( pEntity, pOptional )
-	return IsValid( pOptional ) && SimpleRelatedFilterDouble( pEntity, pOptional ) || SimpleRelatedFilter( pEntity )
-end
+function SimpleRelatedFilterSingleDouble( pEntity, pOptional ) return IsValid( pOptional ) && SimpleRelatedFilterDouble( pEntity, pOptional ) || SimpleRelatedFilter( pEntity ) end
 
 function SimpleRelatedFilterTriple( pEntity, pBullseye, pEnemy )
 	local tFilter = { pEntity, pEnemy, pBullseye }
+
 	local pVehicle = pEntity.GAME_pVehicle
 	if IsValid( pVehicle ) then insert( tFilter, pVehicle ) end
+
+	local pGlideGetVehicle = pEntity.GlideGetVehicle
+	if pGlideGetVehicle then
+		pGlideGetVehicle = pGlideGetVehicle( pEntity )
+		if IsValid( pGlideGetVehicle ) then insert( tFilter, pGlideGetVehicle ) end
+	end
+
+	local pVehicle = pEnemy.GAME_pVehicle
+	if IsValid( pVehicle ) then insert( tFilter, pVehicle ) end
+
+	local pGlideGetVehicle = pEnemy.GlideGetVehicle
+	if pGlideGetVehicle then
+		pGlideGetVehicle = pGlideGetVehicle( pEnemy )
+		if IsValid( pGlideGetVehicle ) then insert( tFilter, pGlideGetVehicle ) end
+	end
+
 	return tFilter
 end
 
 local SimpleRelatedFilterTriple = SimpleRelatedFilterTriple
 
-function SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-	return pEnemy == pTrueEnemy && SimpleRelatedFilterDouble( self, pEnemy ) || SimpleRelatedFilterTriple( self, pEnemy, pTrueEnemy )
-end
+function SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ) return pEnemy == pTrueEnemy && SimpleRelatedFilterDouble( self, pEnemy ) || SimpleRelatedFilterTriple( self, pEnemy, pTrueEnemy ) end
 
 RunConsoleCommand( "sv_maxspeed", "999999" )
 RunConsoleCommand( "sv_maxvelocity", "999999" )
@@ -276,7 +347,7 @@ HUMAN_WALK_SPEED = 70
 
 HUMAN_JUMP_HEIGHT = 56
 
-UNIVERSAL_FOV = 45
+UNIVERSAL_FOV = 42
 
 // At the hip facing leftwards (rifles) or at the hand (pistols)
 WEAPON_STANCE_PASSIVE = 0
@@ -346,14 +417,14 @@ function QuickSlide_Can( ply, t )
 	return !CEntity_GetNW2Bool( ply, "CTRL_bSliding" ) && !t.CTRL_bCantSlide && CEntity_IsOnGround( ply ) && GetVelocity( ply ):Length() >= ( ply:GetRunSpeed() * .9  )
 end
 
-function CalculateRecoilDampeningSpecial( pPlayer, PlyTable, pWeapon )
+function CalculateRecoilDampeningSpecial( pPlayer, pWeapon )
 	local flMultiplier = 1
 
-	if pPlayer.GetWalkSpeed then flMultiplier = flMultiplier * ( 1 + math.Clamp( ( GetVelocity( pPlayer ):Length() / pPlayer:GetWalkSpeed() ) ^ 2 * 1.25, 0, 1.25 ) ) end
+	if pPlayer.GetWalkSpeed then flMultiplier = flMultiplier * ( 1 + math.Clamp( ( GetVelocity( pPlayer ):Length() / pPlayer:GetWalkSpeed() ) ^ 2 * 1.25, 0, .25 ) ) end
 
 	if pPlayer:IsOnGround() then
 		local f = pPlayer.KeyDown
-		if f && f( pPlayer, IN_ZOOM ) then flMultiplier = flMultiplier / 2 end
+		if f && f( pPlayer, IN_ZOOM ) then flMultiplier = flMultiplier * .5 end
 	else
 		// Ditto
 		local f = pPlayer.KeyDown
@@ -366,6 +437,10 @@ function CalculateRecoilDampeningSpecial( pPlayer, PlyTable, pWeapon )
 
 	return flMultiplier
 end
+
+local random = math.random
+
+// TODO: Thirdperson recoil!
 
 hook.Add( "StartCommand", "Improvements", function( ply, cmd )
 	local ang = cmd:GetViewAngles()
@@ -409,16 +484,28 @@ hook.Add( "StartCommand", "Improvements", function( ply, cmd )
 	local flRecoilImpulseRight = math_Approach( PlyTable.GAME_flRecoilImpulseRight || 0, 0, flDecaySpeedFrameTimed )
 	PlyTable.GAME_flRecoilImpulseRight = flRecoilImpulseRight
 
-	local f = CalculateRecoilDampeningSpecial( ply, PlyTable, pActiveWeapon )
+	local f = CalculateRecoilDampeningSpecial( ply, pActiveWeapon )
 	ang[ 1 ] = ang[ 1 ] - flRecoilImpulseUp * 2.5 * f * flFrameTime
 	ang[ 2 ] = ang[ 2 ] - flRecoilImpulseRight * 2.5 * f * flFrameTime
 
-	if cmd:KeyDown( IN_ZOOM ) || cmd:KeyDown( IN_ATTACK ) || cmd:KeyDown( IN_ATTACK2 ) then
-		local flBreathe = RealTime() * .5
-		local flForce = flFrameTime * .5
-		ang[ 1 ] = ang[ 1 ] + math_cos( flBreathe ) * flForce
-		ang[ 2 ] = ang[ 2 ] + math_cos( flBreathe * .5 ) * flForce
+	local flForce, flFrequency = .15, 2
+	if IsValid( ply:GetNW2Entity "GAME_pVehicle" ) then
+		// Nothing lol
+	elseif !ply:IsOnGround() then
+		if ply:WaterLevel() > 0 then
+			flFrequency = 3.5
+			flForce = 5
+		else
+			flFrequency = 6.25
+			flForce = 12
+		end
 	end
+
+	local flBreathe = RealTime() * flFrequency
+	ang[ 1 ] = ang[ 1 ] + math_cos( flBreathe ) * flForce * ( 1 - random() * .5 ) * flFrameTime
+	ang[ 2 ] = ang[ 2 ] + math_cos( flBreathe * .5 ) * flForce * ( 1 - random() * .5 ) * flFrameTime
+
+	ang[ 3 ] = math.ApproachAngle( ang[ 3 ], 0, 22.5 * flFrameTime )
 
 	cmd:SetViewAngles( ang )
 
@@ -527,11 +614,6 @@ function LevelOfDetail( pContainer, Key, flMultiplier )
 	else pContainer[ Key ] = CurTime() + math_min( ( physenv_GetLastSimulationTime() * 7500 ) ^ 1.1 * ( flMultiplier || 1 ), 6 ) end
 end
 
-physenv.SetPerformanceSettings {
-	MaxVelocity = 999999,
-	MaxAngularVelocity = 999999
-}
-
 function FairlyTranslateBleedingToHealth( flBleeding, flMaxHealth ) return flBleeding * flMaxHealth * 2 end
 function FairlyTranslateHealthToBleeding( flHealth, flMaxHealth ) return flHealth / ( flMaxHealth * 2 ) end
 
@@ -561,7 +643,6 @@ else
 	local gsub = string.gsub
 	local math_min = math.min
 	local Format = Format
-	local random = math.random
 	local string_Explode = string.Explode
 	
 	local net_ReadColor = net.ReadColor
@@ -599,70 +680,6 @@ function CalculateAngularVelocity( aTarget, aForward, vAngleVelocity, flTurnRate
 	return Vector( fForAxis( aTarget[ 3 ], aForward[ 3 ], vAngleVelocity[ 1 ] ), fForAxis( aTarget[ 1 ], aForward[ 1 ], vAngleVelocity[ 2 ] ), fForAxis( aTarget[ 2 ], aForward[ 2 ], vAngleVelocity[ 3 ] ) ) * ( flFrameTime || FrameTime() )
 end
 
-// This should probably be reworked
-function CalculateVelocity( vTarget, vPos, vCurrent, flSpeed, flAcceleration, flDeceleration /* UNUSED */, flFrameTime )
-	local vDelta = vTarget - vPos
-	local flDistance = vDelta:Length()
-	if flDistance == 0 then return Vector() end
-	local vDir = vDelta:GetNormalized()
-	return vCurrent + vDir * math.Approach( vCurrent:Length(), math_min( flSpeed, ( flAcceleration * flDistance ) ^ .5 ), flAcceleration * ( flFrameTime || FrameTime() ) )
-end
-
-// Ditto
-function CalculateAcceleration( vVelocity, vTarget, flAcceleration, flDeceleration /* UNUSED */, flFrameTime )
-	local vDelta = vTarget - vVelocity
-	local flDistance = vDelta:Length()
-	if flDistance == 0 then return Vector() end
-	return vDelta:GetNormalized() * math.min( flDistance, flAcceleration * ( flFrameTime || FrameTime() ) )
-end
-
-// Taken from facepunch. Might wanna edit this sometime.
-hook.Add( "HandlePlayerDrivingNew", "Base", function( ply, plyTable, pVehicle )
-	if ( !pVehicle.HandleAnimation && pVehicle.GetVehicleClass ) then
-		local c = pVehicle:GetVehicleClass()
-		local t = list.Get( "Vehicles" )[ c ]
-		if ( t && t.Members && t.Members.HandleAnimation ) then
-			pVehicle.HandleAnimation = t.Members.HandleAnimation
-		else
-			pVehicle.HandleAnimation = true -- Prevent this if block from trying to assign HandleAnimation again.
-		end
-	end
-
-	if ( isfunction( pVehicle.HandleAnimation ) ) then
-		local seq = pVehicle:HandleAnimation( ply )
-		if ( seq != nil ) then
-			plyTable.CalcSeqOverride = seq
-		end
-	end
-
-	if ( plyTable.CalcSeqOverride == -1 ) then -- pVehicle.HandleAnimation did not give us an animation
-		local class = pVehicle:GetClass()
-		if ( class == "prop_vehicle_jeep" ) then
-			plyTable.CalcSeqOverride = ply:LookupSequence( "drive_jeep" )
-		elseif ( class == "prop_vehicle_airboat" ) then
-			plyTable.CalcSeqOverride = ply:LookupSequence( "drive_airboat" )
-		elseif ( class == "prop_vehicle_prisoner_pod" && pVehicle:GetModel() == "models/vehicles/prisoner_pod_inner.mdl" ) then
-			-- HACK!!
-			plyTable.CalcSeqOverride = ply:LookupSequence( "drive_pd" )
-		else
-			plyTable.CalcSeqOverride = ply:LookupSequence( "sit_rollercoaster" )
-		end
-	end
-
-	local use_anims = ( plyTable.CalcSeqOverride == ply:LookupSequence( "sit_rollercoaster" ) || plyTable.CalcSeqOverride == ply:LookupSequence( "sit" ) )
-	if ( use_anims && ply:GetAllowWeaponsInVehicle() && IsValid( ply:GetActiveWeapon() ) ) then
-		local holdtype = ply:GetActiveWeapon():GetHoldType()
-		if ( holdtype == "smg" ) then holdtype = "smg1" end
-
-		local seqid = ply:LookupSequence( "sit_" .. holdtype )
-		if ( seqid != -1 ) then
-			plyTable.CalcSeqOverride = seqid
-		end
-	end
-
-	return true
-end )
-
 CEntity_OBBMinsInternal = CEntity_OBBMinsInternal || CEntity.OBBMins
 CEntity_OBBMaxsInternal = CEntity_OBBMaxsInternal || CEntity.OBBMaxs
 
@@ -684,9 +701,8 @@ hook.Add( "CalcMainActivity", "Improvements", function( ply, vel )
 	local veh = ply.GAME_pVehicle || ply:GetNW2Entity "GAME_pVehicle"
 
 	if IsValid( veh ) then
-		local t = ply:GetTable()
-		hook_Run( "HandlePlayerDrivingNew", ply, t, veh )
-		return t.CalcIdeal, t.CalcSeqOverride
+		// TODO: Let vehicles select the pose. Right now we don't have any vehicles with visible people, though.
+		return
 	end
 
 	if CEntity_GetNW2Bool( ply, "CTRL_bSliding" ) then
@@ -820,25 +836,6 @@ function AddVelocity( ent, vVelocity )
 		local phys = CEntity_GetPhysicsObject( ent )
 		if IsValid( phys ) then phys:AddVelocity( vVelocity ) end
 	end
-end
-
-if CLIENT then
-	g_pActiveGlowEntities = g_pActiveGlowEntities || {}
-
-	hook.Add( "PostDrawTranslucentRenderables", "DrawShine", function( bDepth, bSkybox )
-		if bSkybox then return end
-
-		for pEntity, fFunction in pairs( g_pActiveGlowEntities ) do
-			if !IsValid( pEntity ) then 
-				g_pActiveGlowEntities[ pEntity ] = nil 
-				continue 
-			end
-
-			if pEntity:IsDormant() then continue end
-
-			fFunction( pEntity )
-		end
-	end )
 end
 
 local CPlayer = FindMetaTable "Player"

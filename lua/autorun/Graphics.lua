@@ -3,7 +3,7 @@ function GetBrightness( r, g, b ) return r * .00083372549 + g * .00280470588 + b
 // Same as above but uses Colors
 function GetBrightnessColor( c ) return c.r * .00083372549 + c.g * .00280470588 + c.b * .00028313725 end
 // Same as above but uses Vectors
-function GetBrightnessVector( v ) return v[ 1 ]  * .2126 + v[ 2 ] * .7152  + v[ 3 ] * .0722 end
+function GetBrightnessVector( v ) return v[ 1 ] * .2126 + v[ 2 ] * .7152 + v[ 3 ] * .0722 end
 
 local CEntity_GetTable = FindMetaTable( "Entity" ).GetTable
 
@@ -39,8 +39,8 @@ if SERVER then
 	return
 end
 
-// By vehicle, by seat
-VEHICLE_CALC_VIEW = {}
+// By vehicle, by seat, by hook
+VEHICLE_HOOKS = VEHICLE_HOOKS || {}
 
 local SUPPORTS_HDR = true
 
@@ -87,6 +87,7 @@ net.Broadcast()
 
 // I sure hope none of these concommands will be blocked in the future ;)
 RunConsoleCommand( "mp_show_voice_icons", "0" )
+RunConsoleCommand( "hud_saytext_time", "6" )
 RunConsoleCommand( "cl_drawownshadow", "1" )
 RunConsoleCommand( "r_shadow_allowbelow", "1" )
 RunConsoleCommand( "r_shadow_allowdynamic", "1" )
@@ -131,10 +132,7 @@ local Lerp = Lerp
 local render_SetMaterial = render.SetMaterial
 local render_DrawSprite = render.DrawSprite
 local render_UpdateRefractTexture = render.UpdateRefractTexture
-local cam_Start3D = cam.Start3D
-local cam_End3D = cam.End3D
 local RealTime = RealTime
-local vUpHuge = Vector( 0, 0, 999999 )
 local net_Start = net.Start
 local net_WriteColor = net.WriteColor
 local net_SendToServer = net.SendToServer
@@ -148,9 +146,9 @@ local MATERIAL_FOG_LINEAR = MATERIAL_FOG_LINEAR
 local Vector, Angle = Vector, Angle
 local surface_SetDrawColor = surface.SetDrawColor
 local surface_DrawLine = surface.DrawLine
-local math_cos = math.cos
-local math_sin = math.sin
-local math_rad = math.rad
+local cos = math.cos
+local sin = math.sin
+local rad = math.rad
 local draw_NoTexture = draw.NoTexture
 local surface_DrawRect = surface.DrawRect
 local draw_DrawText = draw.DrawText
@@ -207,7 +205,7 @@ local function VectorSum( v ) return math_abs( v[ 1 ] ) + math_abs( v[ 2 ] ) + m
 BREEZE_COLOR = Color( 80, 180, 240 )
 BREEZE_VECTOR_COLOR = BREEZE_COLOR:ToVector()
 
-local ANALYZATION_STEP = 30
+local ANALYZATION_STEP = 15
 
 local mDepthOfField = Material "pp/dof"
 
@@ -240,7 +238,6 @@ local flWaterBlurRefractAmount = 0
 
 local flBloom = 0
 
-local flFogDensityMul = 0
 local flFogDistance = 0
 local flFogR, flFogG, flFogB = 0, 0, 0
 local flFogMaxDensity = 0
@@ -314,7 +311,7 @@ local function SendLuminosity()
 	trRequestAnalyze.start = vPos
 
 	local flLen = pLocalPlayer:BoundingRadius() * 1.5
-	for flPitch = 0, 360, 33.75 do
+	for flPitch = -90, 90, 33.75 do
 		for flYaw = 0, 360, 33.75 do
 			iPasses = iPasses + 1
 
@@ -343,7 +340,125 @@ local function SendLuminosity()
 	net_SendToServer()
 end
 
+local flViewAverage = 0
+local flViewAverageFog = 0
+
+local flRealViewDistance = 0
+
+local TRACE_HUGE_LENGTH = 99999
+
+local DOF_NODE_COUNT = 16
+local DOF_NODE_COUNT_PLUS_ONE = DOF_NODE_COUNT + 1
+
+local function CalculateDepthOfField( vEye, flFrameTime )
+	local pVehicle = pLocalPlayer:GetNW2Entity "GAME_pVehicle"
+
+	local vForward = IsValid( pVehicle ) && EyeVector() || pLocalPlayer:GetAimVector()
+	CVector_Mul( vForward, TRACE_HUGE_LENGTH )
+	CVector_Add( vForward, vEye )
+
+	local tr = util_TraceLine {
+		start = vEye,
+		endpos = vForward,
+		mask = MASK_OPAQUE_AND_NPCS,
+		filter = function( pEntity )
+			if pEntity == pLocalPlayer || pEntity == pVehicle || pEntity.__PROJECTILE__ then return false end
+			return true
+		end
+	}
+
+	flRealViewDistance = tr.Fraction * TRACE_HUGE_LENGTH * 1.2 * ( UNIVERSAL_FOV / EyeFoV() ) ^ .5
+	flDistance = Lerp( 1 / 3, flViewAverage * 1.5, flRealViewDistance )
+
+	flDepthOfField = Lerp(
+		FRILerpRate( 15, flFrameTime ),
+		flDepthOfField,
+		flDistance
+	)
+
+	flSpacing = Lerp(
+		FRILerpRate( 15, flFrameTime ),
+		flSpacing,
+		math_Clamp( flDistance ^ .5 * 16, 0, 2048 )
+	)
+
+	if tr.HitSky then
+		flActualDoFBegin = Lerp( FRILerpRate( 1.5, flFrameTime ), flActualDoFBegin, math_Clamp( ( flDepthOfField / flDistance ) ^ 10 * DOF_NODE_COUNT_PLUS_ONE, 0, DOF_NODE_COUNT_PLUS_ONE ) )
+	else
+		flActualDoFBegin = Lerp( FRILerpRate( 1.5, flFrameTime ), flActualDoFBegin, 0 )
+	end
+end
+
 local flDyingBlur, bDyingBlur = 0
+
+local flCorrectR, flCorrectG, flCorrectB = 0, 0, 0
+
+local rad = math.rad
+local tan = math.tan
+local atan = math.atan
+local deg = math.deg
+
+function GetRealScreenFoV()
+	local flFoV43 = rad( pLocalPlayer:GetFOV() )
+
+	local flHalfTan = tan( flFoV43 * .5 )
+	local flRealVFOV = deg( 2 * atan( flHalfTan / ( 4 / 3 ) )  )
+	local flRealHFOV = deg( 2 * atan( flHalfTan * ( ( ScrW() / ScrH() ) / ( 4 / 3 ) ) ) )
+
+	return flRealVFOV * .5, flRealHFOV * .5
+end
+
+local function Analyze( vEye )
+	flViewAverage = 0
+	CVector_Set( vColor, vector_origin )
+
+	local flPasses = 0
+	local aEye = EyeAngles()
+
+	trRequestAnalyze.start = vEye
+
+	local flHalfPitch, flHalfYaw = GetRealScreenFoV()
+
+	flHalfPitch = flHalfPitch * .9
+	flHalfYaw = flHalfYaw * .9
+
+	for flPitch = -flHalfPitch, flHalfPitch, ANALYZATION_STEP do
+		for flYaw = -flHalfYaw, flHalfYaw, ANALYZATION_STEP do
+			aEye[ 1 ] = aEye[ 1 ] + flPitch
+			aEye[ 2 ] = aEye[ 2 ] + flYaw
+
+			local vForward = CAngle_Forward( aEye )
+			CVector_Mul( vForward, TRACE_HUGE_LENGTH )
+			CVector_Set( vTemp, vEye )
+			CVector_Add( vTemp, vForward )
+
+			local tr = util_TraceLine( trRequestAnalyze )
+
+			// Yes, I know this is racist to the sky, but who cares?
+			local flDistance = tr.HitSky && 4096 || tr.Fraction * TRACE_HUGE_LENGTH
+
+			flViewAverage = flViewAverage + flDistance ^ 2
+
+			local vLight = render_ComputeLighting( tr.HitPos, -tr.HitNormal )
+
+			// Leaving this here in case anyone needs it
+			// Do not uncomment this unless testing, as it produces a comical load lol
+			//	debugoverlay.Cross( tr.HitPos, 14, 1, ( vLight * 3 ):ToColor(), true )
+
+			flPasses = flPasses + 1
+
+			CVector_Add( vColor, vLight )
+
+			aEye[ 1 ] = aEye[ 1 ] - flPitch
+			aEye[ 2 ] = aEye[ 2 ] - flYaw
+		end
+	end
+
+	flViewAverage = ( flViewAverage / flPasses ) ^ .5
+
+	CVector_Div( vColor, flPasses )
+	CVector_Mul( vColor, 2 )
+end
 
 local flLastTickCall = RealTime()
 hook.Add( "Tick", "Graphics", function()
@@ -353,9 +468,9 @@ hook.Add( "Tick", "Graphics", function()
 	pViewEntity = GetViewEntity()
 
 	if RealTime() > flNextSendLuminosity then SendLuminosity() end
-	
+
 	local flFrameTime = RealTime() - flLastTickCall
-	if flFrameTime < .05 then return end // This will be ran 20 FPS MAX
+	if flFrameTime <= RealFrameTime() * 2 then return end
 
 	render_SetShadowsDisabled( false )
 	render_SetShadowColor( 0, 0, 0 )
@@ -363,70 +478,45 @@ hook.Add( "Tick", "Graphics", function()
 
 	flLastTickCall = RealTime()
 
-	g_pDrawColorModify[ "$pp_colour_addr" ] = 0
-	g_pDrawColorModify[ "$pp_colour_addg" ] = 0
-	g_pDrawColorModify[ "$pp_colour_addb" ] = 0
-
-	g_pDrawColorModify[ "$pp_colour_mulr" ] = 0
-	g_pDrawColorModify[ "$pp_colour_mulg" ] = 0
-	g_pDrawColorModify[ "$pp_colour_mulb" ] = 0
-
-	g_pDrawColorModify[ "$pp_colour_brightness" ] = 0
-	g_pDrawColorModify[ "$pp_colour_contrast" ] = 1
-	g_pDrawColorModify[ "$pp_colour_colour" ] = 1
-
-	DOFModeHack( true )
-
-	CVector_Set( vColor, vector_origin )
-
-	local flPasses = 0
-	local vEye, aEye = EyePos(), pLocalPlayer:EyeAngles()
-
-	trRequestAnalyze.start = vEye
-
-	for flPitch = -45, 45, ANALYZATION_STEP do
-		for flYaw = -45, 45, ANALYZATION_STEP do
-			aEye[ 1 ] = aEye[ 1 ] + flPitch
-			aEye[ 2 ] = aEye[ 2 ] + flYaw
-
-			local vForward = CAngle_Forward( aEye )
-			CVector_Mul( vForward, 999999 )
-			CVector_Set( vTemp, vEye )
-			CVector_Add( vTemp, vForward )
-
-			local tr = util_TraceLine( trRequestAnalyze )
-
-			local vLight = render_ComputeLighting( tr.HitPos, -tr.HitNormal )
-
-			// Leaving this here in case anyone needs it
-			// Do not uncomment this unless testing, as it produces a comical load lol
-			//	debugoverlay.Cross( tr.HitPos, 14, 1, ( vLight * 3 ):ToColor(), true )
-
-			flPasses = flPasses + .5 + VectorSum( vLight ) * .5
-
-			CVector_Add( vColor, vLight )
-
-			aEye[ 1 ] = aEye[ 1 ] - flPitch
-			aEye[ 2 ] = aEye[ 2 ] - flYaw
-		end
-	end
-
-	CVector_Div( vColor, flPasses )
+	local vEye = EyePos()
+	Analyze( vEye )
 
 	local vTargetColor = LerpVector( ( VectorSum( vColor ) / 3 ) ^ 2, vColor, BREEZE_VECTOR_COLOR )
-	flFogR = math_Approach( flFogR, vTargetColor[ 1 ] * 255, 32 * flFrameTime )
-	flFogG = math_Approach( flFogG, vTargetColor[ 2 ] * 255, 32 * flFrameTime )
-	flFogB = math_Approach( flFogB, vTargetColor[ 3 ] * 255, 32 * flFrameTime )
+	flFogR = math_Approach( flFogR, vTargetColor[ 1 ] ^ .75 * 255, 32 * flFrameTime )
+	flFogG = math_Approach( flFogG, vTargetColor[ 2 ] ^ .75 * 255, 32 * flFrameTime )
+	flFogB = math_Approach( flFogB, vTargetColor[ 3 ] ^ .75 * 255, 32 * flFrameTime )
 
-	vColor[ 1 ] = vColor[ 1 ] ^ .5
-	vColor[ 2 ] = vColor[ 2 ] ^ .5
-	vColor[ 3 ] = vColor[ 3 ] ^ .5
+	local flBrightness = GetBrightnessVector( vColor )
+	local flMult = flBrightness < .5 && math_Remap( flBrightness, 0, .5, 0, 1 ) ^ .5 || math_Remap( flBrightness, .5, 1, 1, 0 ) ^ .5
+	flCorrectR = math_Approach( flCorrectR, ( vColor[ 1 ] * flMult ) ^ .5, .5 * flFrameTime )
+	flCorrectG = math_Approach( flCorrectG, ( vColor[ 2 ] * flMult ) ^ .5, .5 * flFrameTime )
+	flCorrectB = math_Approach( flCorrectB, ( vColor[ 3 ] * flMult ) ^ .5, .5 * flFrameTime )
+
+	vColor[ 1 ] = vColor[ 1 ] ^ .4
+	vColor[ 2 ] = vColor[ 2 ] ^ .4
+	vColor[ 3 ] = vColor[ 3 ] ^ .4
 
 	flColorSum = VectorSum( vColor )
 
 	local flDeath = math_Clamp( pLocalPlayer:Health() / pLocalPlayer:GetMaxHealth(), 0, 1 )
 
 	if !pLocalPlayer:Alive() then flDeath = 0 end
+
+	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, ( 1 - flColorSum + ( 1 - flDeath ) ^ 2 * .5 ) ^ 1.5 ) )
+
+	g_pDrawColorModify[ "$pp_colour_addr" ] = flCorrectR * ( .1 + flBloom / 3 )
+	g_pDrawColorModify[ "$pp_colour_addg" ] = flCorrectG * ( .1 + flBloom / 3 )
+	g_pDrawColorModify[ "$pp_colour_addb" ] = flCorrectB * ( .1 + flBloom / 3 )
+
+	g_pDrawColorModify[ "$pp_colour_mulr" ] = flCorrectR * 5
+	g_pDrawColorModify[ "$pp_colour_mulg" ] = flCorrectG * 5
+	g_pDrawColorModify[ "$pp_colour_mulb" ] = flCorrectB * 5
+
+	g_pDrawColorModify[ "$pp_colour_brightness" ] = 0
+	g_pDrawColorModify[ "$pp_colour_contrast" ] = 1 + flBloom ^ 1.2 * 2.5
+	g_pDrawColorModify[ "$pp_colour_colour" ] = 1 + flBloom * .14
+
+	DOFModeHack( true )
 
 	flDyingBlur = ( 1 - flDeath ) ^ .5 * 2
 	bDyingBlur = flDyingBlur > 0
@@ -456,51 +546,24 @@ hook.Add( "Tick", "Graphics", function()
 
 	local flBrightness = GetBrightness( flFogR, flFogG, flFogB )
 
-	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, 1 - flColorSum * .5 + ( 1 - flDeath ) ^ 2 * .5 ) )
+	flBloomDarken = math_Remap( flBloom ^ .8, 0, 1, .21, .16 )
+	flBloomMultiply = math_Remap( flBloom ^ 1.5, 0, 1, 2 / 3, 4.2 )
+	flBloomColorMultiply = math_Remap( flBloom ^ 1.2, 0, 1, 1, 1.4 )
 
-	flBloomDarken = ( 1 - flBloom ^ 3 ) * .15 // math_Remap( flBloom, 0, 1, 1 / 3, .1 )
-	flBloomMultiply = math_Remap( flBloom, 0, 1, 1, 4 )
-	flBloomColorMultiply = math_Remap( flBloom, 0, 1, 1, 1.5 )
+	flFogDistance = Lerp( FRILerpRate( 2, flFrameTime ), flFogDistance, Lerp( math.Clamp( math.abs( flViewAverage * ( 2 - flBloom ) - flRealViewDistance ) / pLocalPlayer:BoundingRadius() * 25, 0, 1 ), flViewAverage * ( 2 - flBloom ), flRealViewDistance ) )
 
-	flFogDensityMul = math_Approach( flFogDensityMul, math_Remap( math_Clamp( VectorSum( vTargetColor ), 0, 1 ), 0, 1, .2, 1 ), flFrameTime )
-	flFogDistance = Lerp( FRILerpRate( 2, flFrameTime ), flFogDistance, math_Remap( flColorSum, 0, 1, 512, 12288 ) )
-	flFogMaxDensity = ( flBrightness < .5 && math_Remap( flBrightness, 0, .5, 0, 1 ) || math_Remap( flBrightness, .5, 1, 1, 0 ) ) * ( flFogDensityMul || 0 )
+	local flBrightness = GetBrightnessVector( vTargetColor ) * 1.75
 
-	local pVehicle = pLocalPlayer:GetNW2Entity "GAME_pVehicle"
-
-	local vForward = EyeVector()
-	CVector_Mul( vForward, 999999 )
-	CVector_Add( vForward, vEye )
-
-	local tr = util_TraceLine {
-		start = vEye,
-		endpos = vEye + EyeVector() * 999999,
-		mask = MASK_OPAQUE_AND_NPCS,
-		filter = function( pEntity )
-			if pEntity == pLocalPlayer || pEntity == pVehicle || pEntity.__PROJECTILE__ then return false end
-			return true
-		end
-	}
-
-	local flDistance = tr.HitPos:Distance( EyePos() ) * 1.2
-
-	flDepthOfField = Lerp(
-		FRILerpRate( 10, flFrameTime ),
-		flDepthOfField,	
-		flDistance
+	flFogMaxDensity = math_Approach(
+		flFogMaxDensity,
+		math_Clamp(
+			( flBrightness < .5 && math_Remap( flBrightness, 0, .5, 0, 1 ) || math_Remap( flBrightness, .5, 1, 1, 0 ) ) * ( .4 + flBloom * .6 ),
+			0, 1
+		),
+		flFrameTime / 3
 	)
 
-	flSpacing = Lerp(
-		FRILerpRate( 10, flFrameTime ),
-		flSpacing,
-		math_Clamp( flDistance, 0, 1024 )
-	)
-
-	if tr.HitSky then
-		flActualDoFBegin = Lerp( FRILerpRate( 1.5, flFrameTime ), flActualDoFBegin, math_Clamp( ( flDepthOfField / flDistance ) ^ 10 * 5, 0, 5 ) )
-	else
-		flActualDoFBegin = Lerp( FRILerpRate( 1.5, flFrameTime ), flActualDoFBegin, 0 )
-	end
+	CalculateDepthOfField( vEye, flFrameTime )
 
 	for _, pEffect in pairs( g_pCurrentScreenspaceEffectsModifyColor ) do pEffect() end
 end )
@@ -526,25 +589,42 @@ hook.Add( "RenderScreenspaceEffects", "Graphics", function()
 		DrawMotionBlur( flBleedingMotionBlurAdd, flBleedingMotionBlurDraw, 0 )
 	end
 
-	DrawBloom(
-		flBloomDarken, flBloomMultiply,
-		10, // Size X
-		10, // Size Y
-		10, // Passes
-		flBloomColorMultiply, 1, 1, 1
-	)
-
 	DrawColorModify( g_pDrawColorModify )
 
-	cam_Start3D()
-		local vEye, vForward = EyePos(), EyeVector()
-		for i = flActualDoFBegin, 4 do
-			render_UpdateRefractTexture()
-			render_SetMaterial( mDepthOfField )
-			local flSize = ( flDepthOfField + flSpacing * i ) * 8
-			render_DrawSprite( vEye + vForward * ( flDepthOfField + flSpacing * i ), flSize, flSize, color_white )
+	DrawBloom(
+		flBloomDarken,
+		flBloomMultiply,
+		10, // Size X
+		10, // Size Y
+		12, // Passes
+		flBloomColorMultiply,
+		1, 1, 1
+	)
+end )
+
+g_pActiveGlowEntities = g_pActiveGlowEntities || {}
+
+hook.Add( "PostDrawTranslucentRenderables", "DrawShine", function( bDepth, bSkybox )
+	if bSkybox then return end
+
+	for pEntity, fFunction in pairs( g_pActiveGlowEntities ) do
+		if !IsValid( pEntity ) then 
+			g_pActiveGlowEntities[ pEntity ] = nil 
+			continue 
 		end
-	cam_End3D()
+
+		if pEntity:IsDormant() then continue end
+
+		fFunction( pEntity )
+	end
+
+	local vEye, vForward = EyePos(), EyeVector()
+	for i = flActualDoFBegin, DOF_NODE_COUNT do
+		render_UpdateRefractTexture()
+		render_SetMaterial( mDepthOfField )
+		local flSize = ( flDepthOfField + flSpacing * i ) * 8
+		render_DrawSprite( vEye + vForward * ( flDepthOfField + flSpacing * i ), flSize, flSize, color_white )
+	end
 end )
 
 hook.Add( "SetupWorldFog", "Graphics", function()
@@ -564,7 +644,7 @@ hook.Add( "SetupSkyboxFog", "Graphics", function( flScale )
 	render_FogMode( MATERIAL_FOG_LINEAR )
 	render_FogColor( flFogR, flFogG, flFogB )
 	render_FogStart( 0 )
-	render_FogEnd( flFogDistance * flScale )
+	render_FogEnd( flScale )
 	render_FogMaxDensity( flFogMaxDensity )
 	return true
 end )
@@ -575,9 +655,10 @@ local vThirdPersonCameraOffset = Vector()
 
 local bAllowThirdPerson = GetConVar "bAllowThirdPerson"
 
-local function fMoreEffects( ply, tView )
+local function fMoreEffects( ply, pView, vShake )
 	local f = 1 - ply:GetNW2Float( "GAME_flBlood", 1 )
-	tView.fov = tView.fov * ( 1 - math.abs( math.sin( RealTime() * .5 ) ) * f * .125 )
+	pView.fov = pView.fov * ( 1 - math.abs( math.sin( RealTime() * .5 ) ) * f * .125 )
+	if vShake then pView.origin = pView.origin + vShake * ( pView.flShakeMultiplier || 1 ) end
 end
 
 local aThirdPerson = Angle( 0, math.Rand( 0, 360 ), 0 )
@@ -681,7 +762,7 @@ hook.Add( "CreateMove", "Graphics", function( cmd )
 	cmd:SetForwardMove( f * aAim:Forward():Dot( vDirection ) )
 	cmd:SetSideMove( f * aAim:Right():Dot( vDirection ) )
 
-	if cmd:KeyDown( IN_SPEED ) || pPlayer:GetNW2Bool "CTRL_bSliding" then
+	if !pPlayer:Crouching() && cmd:KeyDown( IN_SPEED ) || pPlayer:GetNW2Bool "CTRL_bSliding" then
 		flThirdPersonToAttackLerp = Lerp( FRILerpRate( 5, FrameTime() ), flThirdPersonToAttackLerp, 0 )
 	
 		local r = LerpAngle( FRILerpRate( 1, FrameTime() ), cmd:GetViewAngles(), aDirection )
@@ -734,7 +815,7 @@ hook.Add( "CreateMove", "Graphics", function( cmd )
 	end
 end )
 
-hook.Add( "InputMouseApply", "Graphics", function( _, x, y )
+hook.Add( "InputMouseApply", "Graphics", function( _, flMouseX, flMouseY )
 	local pPlayer = LocalPlayer()
 	if !IsValid( pPlayer ) then return end
 
@@ -744,43 +825,58 @@ hook.Add( "InputMouseApply", "Graphics", function( _, x, y )
 		if fFreezeMovement && fFreezeMovement( pWeapon ) then return end
 	end
 
-	x = x * FrameTime()
-	y = y * FrameTime()
+	if IsValid( pPlayer:GetNW2Entity "GAME_pVehicle" ) then
+		local aEye = pPlayer:EyeAngles()
+		local flRoll = aEye[ 3 ]
+		if flRoll != 0 then
+			local flRad = rad( flRoll )
+			local flCos, flSin = cos( flRad ), sin( flRad )
+			flMouseX, flMouseY = flMouseX * flCos - flMouseY * flSin, flMouseX * flSin + flMouseY * flCos
+		end
+	end
+
+	flMouseX = flMouseX * FrameTime()
+	flMouseY = flMouseY * FrameTime()
 
 	local flPitch = pPlayer:EyeAngles()[ 1 ]
-	local flRealY = ( flPitch <= -89 || flPitch >= 89 ) && 0 || y
+	local flRealY = ( flPitch <= -89 || flPitch >= 89 ) && 0 || flMouseY
 
 	if WEAPON_SWAY then
 		WEAPON_SWAY[ 1 ] = WEAPON_SWAY[ 1 ] - flRealY
-		WEAPON_SWAY[ 2 ] = WEAPON_SWAY[ 2 ] + x
+		WEAPON_SWAY[ 2 ] = WEAPON_SWAY[ 2 ] + flMouseX
 	end
 
 	if bAllowThirdPerson && !bAllowThirdPerson:GetBool() then return end
 
 	local pWeapon = pPlayer:GetActiveWeapon()
+
 	if IsValid( pWeapon ) && pWeapon.__WEAPON__ && pWeapon.bSniper && pWeapon.flAimMultiplier <= ( pWeapon.flSniperAimingMultiplier || SNIPER_AIMING_MULTIPLIER ) then return end
+
 	if !cThirdPerson:GetBool() then return end
-	aThirdPerson[ 1 ] = aThirdPerson[ 1 ] + y
-	aThirdPerson[ 2 ] = aThirdPerson[ 2 ] - x
+
+	aThirdPerson[ 1 ] = aThirdPerson[ 1 ] + flMouseY
+	aThirdPerson[ 2 ] = aThirdPerson[ 2 ] - flMouseX
+
 	return true
 end )
-
-local l_vLastCamera = Vector()
-local l_aLastCamera = Angle()
 
 local l_flLastDeathCamera = 0
 
 local cvCheatFoV = CreateConVar( "CheatFoV", "0", FCVAR_CHEAT )
 
 hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfar )
+	if IsValid( GetViewEntity() ) && GetViewEntity() != ply then return end
+
 	local tView = {
 		origin = origin,
 		angles = angles,
 		fov = cvCheatFoV:GetFloat() != 0 && cvCheatFoV:GetFloat() || fov == ply:GetInfoNum( "fov_desired", 75 ) && UNIVERSAL_FOV || fov,
-		znear = znear,
+		znear = math.min( ply:OBBMaxs()[ 1 ], ply:OBBMaxs()[ 2 ], ply:OBBMaxs()[ 3 ] ) * .8,
 		zfar = zfar,
 		drawviewer = false
 	}
+
+	local vShake = origin - ply:EyePos()
 
 	local pRagdoll = ply:GetRagdollEntity()
 	if IsValid( pRagdoll ) then
@@ -792,40 +888,34 @@ hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfa
 		pos:Add( ang:Right() * -2 )
 		pos:Add( ang:Forward() * 4.7 )
 
-		tView.origin = LerpVector( l_flLastDeathCamera, tView.origin, pos + ang:Forward() * 5 + ang:Right() * 4.5 )
+		tView.origin = LerpVector( l_flLastDeathCamera, tView.origin, pos + ang:Forward() * 5 + ang:Right() * 4.5 + vShake )
 		tView.angles = LerpAngle( l_flLastDeathCamera, tView.angles, ang )
-	else
-		l_flLastDeathCamera = Lerp( FRILerpRate( 25, RealFrameTime() ), l_flLastDeathCamera, 0 )
-
-		local pos, ang = ply:GetBonePosition( ply:LookupBone "ValveBiped.Bip01_Head1" )
-
-		ang:RotateAroundAxis( ang:Up(), -80 )
-		pos:Add( ang:Right() * -2 )
-		pos:Add( ang:Forward() * 4.7 )
-
-		l_vLastCamera:Set( tView.origin )
-		l_aLastCamera:Set( tView.angles )
 	end
 
 	if drive.CalcView( ply, tView ) then
-		fMoreEffects( ply, tView )
+		fMoreEffects( ply, tView, vShake )
 		return tView
 	end
 
 	local pVehicle = ply:GetNW2Entity "GAME_pVehicle"
 	if IsValid( pVehicle ) then
+		local bModified
 		local sSeat = ply:GetNW2String "GAME_sSeat"
 		if sSeat then
-			local pByVehicle = VEHICLE_CALC_VIEW[ pVehicle:GetClass() ]
+			local pByVehicle = VEHICLE_HOOKS[ pVehicle:GetClass() ]
 			if pByVehicle then
-				local fBySeat = pByVehicle[ sSeat ]
-				if fBySeat then
-					fBySeat( ply, tView, pVehicle )
+				local pBySeat = pByVehicle[ sSeat ]
+				if pBySeat then
+					local fBySeat = pBySeat.CalcView
+					if fBySeat then
+						bModified = true
+						fBySeat( pVehicle, tView, ply )
+					end
 				end
 			end
 		end
 
-		fMoreEffects( ply, tView )
+		fMoreEffects( ply, tView, Either( bModified, vShake ) )
 		return tView
 
 	elseif bAllowThirdPerson && !bAllowThirdPerson:GetBool() then
@@ -868,7 +958,7 @@ hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfa
 			} )
 			tView.origin = tr.HitPos - tr.Normal * f
 			tView.angles = Angle( aThirdPerson ) + ply:GetViewPunchAngles()
-			fMoreEffects( ply, tView )
+			fMoreEffects( ply, tView, vShake )
 			return tView
 		end
 	end
@@ -885,31 +975,48 @@ hook.Add( "CalcView", "Graphics", function( ply, origin, angles, fov, znear, zfa
 	return tView
 end )
 
-surface.CreateFont( "ReinforcementsBar", {
-	extended = false,
-	size = 32,
-	weight = 100,
-	blursize = 0,
-	scanlines = 0,
-	antialias = true,
-	underline = false,
-	italic = false,
-	strikeout = false,
-	symbol = false,
-	rotary = false,
-	shadow = false,
-	additive = false,
-	outline = false
-} )
-
-local flProgress = 0
-local MARKER_SIZE = 20
-local MARKER_SIZE_OUTLINE = MARKER_SIZE * 1.01
-local PRECOMPUTED = 360 / ( 2 * math.pi ) * .8
+//	surface.CreateFont( "ReinforcementsBar", {
+//		extended = false,
+//		size = 32,
+//		weight = 100,
+//		blursize = 0,
+//		scanlines = 0,
+//		antialias = true,
+//		underline = false,
+//		italic = false,
+//		strikeout = false,
+//		symbol = false,
+//		rotary = false,
+//		shadow = false,
+//		additive = false,
+//		outline = false
+//	} )
+//	
+//	local flProgress = 0
+//	local MARKER_SIZE = 20
+//	local MARKER_SIZE_OUTLINE = MARKER_SIZE * 1.01
+//	local PRECOMPUTED = 360 / ( 2 * math.pi ) * .8
 
 hook.Add( "HUDPaint", "Graphics", function()
-	local ply = LocalPlayer()
-	if !IsValid( ply ) then return end
+	local pPlayer = LocalPlayer()
+	if !IsValid( pPlayer ) then return end
+
+	local pVehicle = pPlayer:GetNW2Entity "GAME_pVehicle"
+	if IsValid( pVehicle ) then
+		local sSeat = pPlayer:GetNW2String "GAME_sSeat"
+		if sSeat then
+			local pByVehicle = VEHICLE_HOOKS[ pVehicle:GetClass() ]
+			if pByVehicle then
+				local pBySeat = pByVehicle[ sSeat ]
+				if pBySeat then
+					local fBySeat = pBySeat.HUDPaint
+					if fBySeat then
+						fBySeat( pVehicle, pPlayer )
+					end
+				end
+			end
+		end
+	end
 
 	// No. Just no. The game's better without this.
 	// It's a vibe, sure, but keeping it on makes it feel somewhat convoluted, too.
@@ -921,7 +1028,7 @@ hook.Add( "HUDPaint", "Graphics", function()
 	//	local flOff, flSize, flThickness = flCenterY * .5, flCenterY * .04, flCenterY * .0002
 	//	while i <= 5 do
 	//		local sI = tostring( i )
-	//		local v = ply:GetNW2Vector( "GAME_v3DThreat" .. sI )
+	//		local v = pPlayer:GetNW2Vector( "GAME_v3DThreat" .. sI )
 	//		if v == vector_origin then break end
 	//	
 	//		i = i + 1
@@ -948,15 +1055,15 @@ hook.Add( "HUDPaint", "Graphics", function()
 	//				local flCurveInwardNext = ( math_abs( ( a + flSegmentDistance ) - f ) / MARKER_SIZE_OUTLINE ) ^ 2 * 3 /* CURL */
 	//				local flNextRadius = flScale - flCurveInwardNext
 	//				surface_DrawLine(
-	//					flCenterX + math_cos( math_rad( a ) ) * ( flCurrentRadius + s ),
-	//					flCenterY - math_sin( math_rad( a ) ) * ( flCurrentRadius + s ),
-	//					flCenterX + math_cos( math_rad( a + flSegmentDistance ) ) * flNextRadius,
-	//					flCenterY - math_sin( math_rad( a + flSegmentDistance ) ) * flNextRadius
+	//					flCenterX + cos( rad( a ) ) * ( flCurrentRadius + s ),
+	//					flCenterY - sin( rad( a ) ) * ( flCurrentRadius + s ),
+	//					flCenterX + cos( rad( a + flSegmentDistance ) ) * flNextRadius,
+	//					flCenterY - sin( rad( a + flSegmentDistance ) ) * flNextRadius
 	//				)
 	//			end
 	//		end
 	//	
-	//		local bThreat = ply:GetNW2Bool( "GAME_b3DThreat" .. sI )
+	//		local bThreat = pPlayer:GetNW2Bool( "GAME_b3DThreat" .. sI )
 	//		for i = 0, 1, .5 do
 	//			local flScale = flOff + i
 	//			local flSegmentDistance = PRECOMPUTED / flScale
@@ -972,33 +1079,14 @@ hook.Add( "HUDPaint", "Graphics", function()
 	//				if bThreat then surface_SetDrawColor( flValue * 255, 0, 0, 255 )
 	//				else surface_SetDrawColor( flValue * 255, flValue * 255, flValue * 255, 255 ) end
 	//				surface_DrawLine(
-	//					flCenterX + math_cos( math_rad( a ) ) * ( flCurrentRadius + s ),
-	//					flCenterY - math_sin( math_rad( a ) ) * ( flCurrentRadius + s ),
-	//					flCenterX + math_cos( math_rad( a + flSegmentDistance ) ) * flNextRadius,
-	//					flCenterY - math_sin( math_rad( a + flSegmentDistance ) ) * flNextRadius
+	//					flCenterX + cos( rad( a ) ) * ( flCurrentRadius + s ),
+	//					flCenterY - sin( rad( a ) ) * ( flCurrentRadius + s ),
+	//					flCenterX + cos( rad( a + flSegmentDistance ) ) * flNextRadius,
+	//					flCenterY - sin( rad( a + flSegmentDistance ) ) * flNextRadius
 	//				)
 	//			end
 	//		end
 	//	end
-
-	local f = ply:GetNW2Float( "ALARM_flHostileReinforcements", 0 )
-	if f <= 0 then
-		flProgress = 0
-	else
-		flProgress = Lerp( FRILerpRate( 1, RealFrameTime() ), flProgress, f )
-		draw_NoTexture()
-		local flHeight, flWidth = ScrH(), ScrW()
-		local flLabelWidth, flLabelHeight = flHeight * .3, flHeight * .05
-		surface_SetDrawColor( 0, 0, 0 )
-		surface_DrawRect( flWidth * .5 - flLabelWidth * .5, flHeight * .033, flLabelWidth, flLabelHeight )
-		draw_DrawText( language.GetPhrase "ReinforcementsBar", "ReinforcementsBar", flWidth * .5, flHeight * .033, Color( 255, 255, 255, 255 ), TEXT_ALIGN_CENTER )
-		surface_SetDrawColor( 64, 64, 64 )
-		flLabelWidth = flLabelWidth * .9
-		surface_DrawRect( flWidth * .5 - flLabelWidth * .5, flHeight * ( .033 + .033 ), flLabelWidth, flHeight * .008 )
-		// The flashing is only activated when the true lerped progress is less than a half, not the smoothened one
-		surface_SetDrawColor( 255, 255, 255, f <= .33 && math.abs( math.sin( RealTime() * math.Remap( f, 0, .33, .2, .1 ) ) ) * 255 || 255 )
-		surface_DrawRect( flWidth * .5 - flLabelWidth * .5, flHeight * ( .033 + .033 ), flProgress * flLabelWidth, flHeight * .008 )
-	end
 end )
 
 HUD_SHOULD_NOT_DRAW = {

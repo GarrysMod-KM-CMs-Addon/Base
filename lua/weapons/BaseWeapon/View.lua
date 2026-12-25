@@ -129,6 +129,8 @@ local aLastView = Angle()
 
 local aLastEyeAnglesInternal = Angle()
 
+local TimeScale = TimeScale
+
 function SWEP:CalcView( ply, pos, ang )
 	SPRING_CAMERA_STIFFNESS_CURRENT = 400
 	SPRING_CAMERA_DAMPING_CURRENT = -30
@@ -136,7 +138,7 @@ function SWEP:CalcView( ply, pos, ang )
 	local MyTable = CEntity_GetTable( self )
 
 	local f = SysTime()
-	local flFrameTime = f - flLastCalcViewCall
+	local flFrameTime = ( f - flLastCalcViewCall ) * TimeScale()
 	flLastCalcViewCall = f
 
 	vTarget, vTargetAngle = Vector(), Vector()
@@ -145,19 +147,24 @@ function SWEP:CalcView( ply, pos, ang )
 
 	local bSprinting = CEntity_IsOnGround( ply ) && !CEntity_GetNW2Bool( ply, "CTRL_bSliding" ) && CEntity_GetNW2Bool( ply, "CTRL_bSprinting" )
 
+	// TODO: Springs for sway, maybe?
+	// EDIT: Yeah we definitely need springs but I'm too lazy to add them rn
 	if !cvars.Bool "developer" then
 		WEAPON_SWAY_CAM[ 1 ] = WEAPON_SWAY_CAM[ 1 ] - math_NormalizeAngle( ang[ 1 ] - aLastEyeAnglesInternal[ 1 ] )
 		WEAPON_SWAY_CAM[ 2 ] = WEAPON_SWAY_CAM[ 2 ] - math_NormalizeAngle( ang[ 2 ] - aLastEyeAnglesInternal[ 2 ] )
-		WEAPON_SWAY_CAM[ 3 ] = WEAPON_SWAY_CAM[ 3 ] - math_NormalizeAngle( ang[ 3 ] - aLastEyeAnglesInternal[ 3 ] )
+		WEAPON_SWAY_CAM[ 3 ] = WEAPON_SWAY_CAM[ 3 ] - math_NormalizeAngle( ang[ 2 ] - aLastEyeAnglesInternal[ 2 ] ) * .1
 
 		local f = .1 + .4 * MyTable.flAimMultiplier
 		WEAPON_SWAY_CAM_SHORT[ 1 ] = WEAPON_SWAY_CAM_SHORT[ 1 ] - math_NormalizeAngle( ang[ 1 ] - aLastEyeAnglesInternal[ 1 ] ) * f
 		WEAPON_SWAY_CAM_SHORT[ 2 ] = WEAPON_SWAY_CAM_SHORT[ 2 ] - math_NormalizeAngle( ang[ 2 ] - aLastEyeAnglesInternal[ 2 ] ) * f
-		WEAPON_SWAY_CAM_SHORT[ 3 ] = WEAPON_SWAY_CAM_SHORT[ 3 ] - math_NormalizeAngle( ang[ 3 ] - aLastEyeAnglesInternal[ 3 ] ) * f
+
+		WEAPON_SWAY_CAM_SHORT[ 3 ] = WEAPON_SWAY_CAM_SHORT[ 3 ] - math_NormalizeAngle( ang[ 2 ] - aLastEyeAnglesInternal[ 2 ] ) * .1
 
 		aLastEyeAnglesInternal:Set( ang )
 
-		local flLerpSpeed = FRILerpRate( 5, flFrameTime )
+		local bSniping = MyTable.bSniper && MyTable.flAimMultiplier <= ( MyTable.flSniperAimingMultiplier || SNIPER_AIMING_MULTIPLIER )
+
+		local flLerpSpeed = FRILerpRate( 10, flFrameTime )
 
 		if MyTable.__VIEWMODEL_FULLY_MODELED__ then
 			f = .25 + 2.5 * MyTable.flAimMultiplier
@@ -169,13 +176,20 @@ function SWEP:CalcView( ply, pos, ang )
 			WEAPON_SWAY_CAM_SHORT[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM_SHORT[ 2 ], -f, f ), 0 )
 		end
 
-		if bSprinting || MyTable.bSniper && MyTable.flAimMultiplier <= ( MyTable.flSniperAimingMultiplier || SNIPER_AIMING_MULTIPLIER ) then
+		WEAPON_SWAY_CAM_SHORT[ 3 ] = Lerp( FRILerpRate( 5, flFrameTime ), math_Clamp( WEAPON_SWAY_CAM_SHORT[ 3 ], -20, 20 ), 0 )
+
+		if bSniping then
+			flLerpSpeed = FRILerpRate( 5, flFrameTime )
+
+			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -5, 5 ), 0 )
+			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -5, 5 ), 0 )
+		elseif bSprinting then
 			flLerpSpeed = FRILerpRate( math_Clamp( ( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ) ) / 1.5, 0, 25 ), flFrameTime )
 
 			WEAPON_SWAY_CAM[ 1 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 1 ], -11.25, 11.25 ), 0 )
 			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -11.25, 11.25 ), 0 )
 		else
-			flLerpSpeed = FRILerpRate( math_Clamp( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ), 0, 25 ) * random() * random() * .25, flFrameTime )
+			flLerpSpeed = FRILerpRate( math_Clamp( ( math_abs( WEAPON_SWAY_CAM[ 1 ] ) + math_abs( WEAPON_SWAY_CAM[ 2 ] ) ), 0, 25 ) * random() * random() * .5, flFrameTime )
 
 			local f = CurTime() > MyTable.flReloadTime && 11.25 || 1
 
@@ -183,16 +197,17 @@ function SWEP:CalcView( ply, pos, ang )
 			WEAPON_SWAY_CAM[ 2 ] = Lerp( flLerpSpeed, math_Clamp( WEAPON_SWAY_CAM[ 2 ], -15, 15 ), 0 )
 		end
 
-		WEAPON_SWAY_CAM[ 3 ] = Lerp( FRILerpRate( 7.5, flFrameTime ), math_Clamp( WEAPON_SWAY_CAM[ 3 ], -5, 5 ), 0 )
+		WEAPON_SWAY_CAM[ 3 ] = Lerp( FRILerpRate( 1, flFrameTime ), math_Clamp( WEAPON_SWAY_CAM[ 3 ], -10, 10 ), 0 )
 
-		flLerpSpeed = FRILerpRate( 5, flFrameTime )
+		flLerpSpeed = FRILerpRate( 7.5, flFrameTime )
 
 		vActualCameraSway[ 1 ] = Lerp( flLerpSpeed, vActualCameraSway[ 1 ], WEAPON_SWAY_CAM[ 1 ] )
 		vActualCameraSway[ 2 ] = Lerp( flLerpSpeed, vActualCameraSway[ 2 ], WEAPON_SWAY_CAM[ 2 ] )
-		vActualCameraSway[ 3 ] = Lerp( flLerpSpeed, vActualCameraSway[ 3 ], math_Clamp( WEAPON_SWAY_CAM[ 3 ], -5, 5 ) + math_Clamp( WEAPON_SWAY_CAM[ 2 ] * .4, -4, 4 ) )
+		vActualCameraSway[ 3 ] = Lerp( flLerpSpeed, vActualCameraSway[ 3 ], WEAPON_SWAY_CAM[ 3 ] )
 
 		vActualCameraSwayShort[ 1 ] = Lerp( flLerpSpeed, vActualCameraSwayShort[ 1 ], WEAPON_SWAY_CAM_SHORT[ 1 ] )
 		vActualCameraSwayShort[ 2 ] = Lerp( flLerpSpeed, vActualCameraSwayShort[ 2 ], WEAPON_SWAY_CAM_SHORT[ 2 ] )
+		vActualCameraSwayShort[ 3 ] = Lerp( flLerpSpeed, vActualCameraSwayShort[ 3 ], WEAPON_SWAY_CAM_SHORT[ 3 ] )
 
 		ang[ 1 ] = ang[ 1 ] + vActualCameraSway[ 1 ]
 		ang[ 2 ] = ang[ 2 ] + vActualCameraSway[ 2 ]
@@ -200,6 +215,7 @@ function SWEP:CalcView( ply, pos, ang )
 
 		vTarget[ 3 ] = vTarget[ 3 ] + WEAPON_SWAY_CAM_SHORT[ 1 ]
 		vTarget[ 2 ] = vTarget[ 2 ] + WEAPON_SWAY_CAM_SHORT[ 2 ]
+		ang[ 3 ] = ang[ 3 ] + WEAPON_SWAY_CAM_SHORT[ 3 ]
 	end
 
 	if CEntity_IsOnGround( ply ) then
@@ -335,11 +351,11 @@ function SWEP:CalcView( ply, pos, ang )
 
 	local flDelay = math_Clamp( MyTable.Primary_flDelay, MIN_SHAKE_DELAY, MAX_SHAKE_DELAY )
 
-	flRecoilCameraShakeLerped = Lerp( FRILerpRate( 4 / flDelay, flFrameTime ), flRecoilCameraShakeLerped, flRecoilCameraShake )
+	flRecoilCameraShakeLerped = Lerp( FRILerpRate( 100000 / flDelay, flFrameTime ), flRecoilCameraShakeLerped, flRecoilCameraShake )
 
 	ang[ 3 ] = ang[ 3 ] + math_sin( RealTime() * ( 2 * math.pi ) / flDelay ) * flRecoilCameraShakeLerped * MyTable.flRecoil ^ .5 * 2
 
-	MyTable.flRecoilCameraShake = Lerp( FRILerpRate( .5 / flDelay, flFrameTime ), flRecoilCameraShake, 0 )
+	MyTable.flRecoilCameraShake = Lerp( FRILerpRate( 1 / flDelay, flFrameTime ), flRecoilCameraShake, 0 )
 
 	local flMultiplierShake = 1 + math.abs( math_sin( RealTime() * ( 2 * math.pi ) / flDelay ) ) * .06 * flRecoilCameraShakeLerped * MyTable.flRecoil ^ .5 * 2
 
@@ -790,7 +806,7 @@ function SWEP:CalcViewModelView( _, pos, ang )
 	SPRING_DAMPING_CURRENT = -30
 
 	local f = SysTime()
-	local flFrameTime = f - flLastCalcViewModelViewCall
+	local flFrameTime = ( f - flLastCalcViewModelViewCall ) * TimeScale()
 	flLastCalcViewModelViewCall = f
 
 	local MyTable = CEntity_GetTable( self )

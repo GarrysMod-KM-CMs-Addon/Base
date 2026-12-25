@@ -8,22 +8,6 @@ local __INTERACTION__ = __INTERACTION__
 
 function RegisterInteraction( sName, pData ) __INTERACTION__[ sName ] = pData end
 
-__ALARMS__ = __ALARMS__ || {}
-__ALARMS_ACTIVE__ = __ALARMS_ACTIVE__ || {}
-
-__ALARM_REINFORCEMENTS__ = __ALARM_REINFORCEMENTS__ || {}
-for _, sPath in ipairs( file.Find( "Reinforcements/*.lua", "LUA" ) ) do ProtectedCall( function() include( "Reinforcements/" .. sPath ) end ) end
-
-function Alarm_IsClouded( vOrigin, vPos, pAlarm )
-	local tr = util.TraceLine {
-		start = vPos,
-		endpos = vOrigin,
-		filter = pAlarm,
-		mask = MASK_VISIBLE_AND_NPCS
-	}
-	return tr.Fraction <= ( 1 / 3 ) && tr.HitPos:DistToSqr( vPos ) > ( RANGE_ATTACK_SUPPRESSION_BOUND_SIZE * RANGE_ATTACK_SUPPRESSION_BOUND_SIZE )
-end
-
 local coroutine_create = coroutine.create
 
 function ACTOR_QUEUE( fFunction )
@@ -108,7 +92,6 @@ function ACTOR_TAKE_CONTROL( pActor, pPlayer )
 	pPlayer:GodEnable()
 	pPlayer:SetMoveType( MOVETYPE_NOCLIP )
 	pPlayer:SetCollisionGroup( COLLISION_GROUP_WORLD )
-	pPlayer:SetNoDraw( true )
 	pActor.GAME_pController = pPlayer
 end
 
@@ -121,7 +104,6 @@ function ACTOR_STOP_CONTROL( pActor, pPlayer )
 	pPlayer:GodDisable()
 	pPlayer:SetMoveType( MOVETYPE_WALK )
 	pPlayer:SetCollisionGroup( COLLISION_GROUP_PLAYER )
-	pPlayer:SetNoDraw()
 	pActor.GAME_pController = nil
 end
 
@@ -132,9 +114,11 @@ function ACTOR_STOP_CONTROL_INVALID( pPlayer )
 	pPlayer:GodDisable()
 	pPlayer:SetMoveType( MOVETYPE_WALK )
 	pPlayer:SetCollisionGroup( COLLISION_GROUP_PLAYER )
-	pPlayer:SetNoDraw()
 end
 
+// TODO: Would this be better with VMatrixes or quanterions???
+
+// TODO: Will this need to be changed when we allow different bones to handle pitch and yaw?
 local function CalcParallaxAimAngle( vBonePos, vTargetPos, vOffset )
 	local vToTarget = vTargetPos - vBonePos
 	local flDist = vToTarget:Length()
@@ -151,21 +135,23 @@ local function CalcParallaxAimAngle( vBonePos, vTargetPos, vOffset )
 	return aBase
 end
 
-// TODO: Allow different bones to handle pitch and yaw
-
 function RotateBone( self, flFrameTime, pData, MyTable )
 	local iBoneID = self:LookupBone( pData.sBone )
 	local aBoneAngles = MyTable[ pData.sAngles ]
 
 	local vPos, aAngles = self:GetBonePosition( iBoneID )
 
-	local aShoot = aAngles:Up():Angle()
-	if pData.fPostShootAngles then pData.fPostShootAngles( self, aShoot ) end
+	local aShoot = pData.Rotation( aAngles )
+
+	if pData.PostShootAngles then pData.PostShootAngles( self, aShoot ) end
 
 	local vDelta = Vector()
 	local vaTarget = MyTable[ pData.sTarget ]
 	local flDontTurnTime = MyTable[ pData.sDontTurnTime ] || 0
 	local flPitchClamp = pData.flPitchClamp || 50
+
+	local flPitchClampUp = -( pData.flPitchClampUp || flPitchClamp )
+	local flPitchClampDown = pData.flPitchClampDown || flPitchClamp
 
 	if isvector( vaTarget ) then
 		local vOffset = pData.vOffset || vector_origin
@@ -177,8 +163,8 @@ function RotateBone( self, flFrameTime, pData, MyTable )
 			vaTarget[ 2 ] = self:GetAngles()[ 2 ]
 		else
 			local flDiff = math.AngleDifference( vaTarget[ 1 ], flPitch )
-			if flDiff < -flPitchClamp then vaTarget[ 1 ] = flPitch - flPitchClamp
-			elseif flDiff > flPitchClamp then vaTarget[ 1 ] = flPitch + flPitchClamp end
+			if flDiff < flPitchClampUp then vaTarget[ 1 ] = flPitch + flPitchClampUp
+			elseif flDiff > flPitchClampDown then vaTarget[ 1 ] = flPitch + flPitchClampDown end
 		end
 
 		vDelta[ 1 ] = math.AngleDifference( vaTarget[ 1 ], aShoot[ 1 ] )
@@ -190,8 +176,8 @@ function RotateBone( self, flFrameTime, pData, MyTable )
 			vaTarget[ 2 ] = self:GetAngles()[ 2 ]
 		else
 			local flDiff = math.AngleDifference( vaTarget[ 1 ], flPitch )
-			if flDiff < -flPitchClamp then vaTarget[ 1 ] = flPitch - flPitchClamp
-			elseif flDiff > flPitchClamp then vaTarget[ 1 ] = flPitch + flPitchClamp end
+			if flDiff < flPitchClampUp then vaTarget[ 1 ] = flPitch + flPitchClampUp
+			elseif flDiff > flPitchClampDown then vaTarget[ 1 ] = flPitch + flPitchClampDown end
 		end
 
 		vDelta[ 1 ] = math.AngleDifference( vaTarget[ 1 ], aShoot[ 1 ] )
@@ -222,9 +208,20 @@ function RotateBone( self, flFrameTime, pData, MyTable )
 	aBoneAngles[ 1 ] = aBoneAngles[ 1 ] + vVelocity[ 1 ] * flFrameTime
 	aBoneAngles[ 2 ] = aBoneAngles[ 2 ] + vVelocity[ 2 ] * flFrameTime
 
-	local aSet = Angle()
-	aSet[ pData.PitchAxis ] = aBoneAngles[ 1 ]
-	aSet[ pData.YawAxis ] = aBoneAngles[ 2 ]
+	local sBoneYaw = pData.sBoneYaw
+	if sBoneYaw then
+		local aSet = Angle()
+		aSet[ pData.PitchAxis ] = aBoneAngles[ 1 ]
+		self:ManipulateBoneAngles( iBoneID, aSet )
 
-	self:ManipulateBoneAngles( iBoneID, aSet )
+		aSet = Angle()
+		aSet[ pData.YawAxis ] = aBoneAngles[ 2 ]
+		self:ManipulateBoneAngles( self:LookupBone( sBoneYaw ), aSet )
+	else
+		local aSet = Angle()
+		aSet[ pData.PitchAxis ] = aBoneAngles[ 1 ]
+		aSet[ pData.YawAxis ] = aBoneAngles[ 2 ]
+
+		self:ManipulateBoneAngles( iBoneID, aSet )
+	end
 end

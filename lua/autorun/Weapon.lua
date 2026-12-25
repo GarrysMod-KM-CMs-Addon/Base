@@ -94,6 +94,7 @@ function WeaponReverbIsOutside( vShoot, flRoomScale )
 end
 
 local ents_Create = ents.Create
+local Clamp = math.Clamp
 
 function FireWeapon( pEntity, sTemplate, TEMPLATE )
 	local tWeaponData = pEntity.WEAPON_DATA_INTERNAL
@@ -113,6 +114,8 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 	local flDelay = TEMPLATE.Delay()
 	tData.flNext = CurTime() + flDelay
 
+	if TEMPLATE.Condition && !TEMPLATE.Condition( pEntity ) then return end
+
 	local dShoot = TEMPLATE.BarrelDirection( pEntity )
 	local vShoot = TEMPLATE.BarrelVector( pEntity )
 
@@ -126,10 +129,13 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 		pEffectData:SetStart( vShoot )
 		pEffectData:SetNormal( dShoot )
 		pEffectData:SetAngles( dShoot:Angle() )
-		pEffectData:SetMagnitude( 1 / ( flDelay * math.Rand( .75, 1.25 ) ) )
+		pEffectData:SetMagnitude( 1 / Clamp( flDelay, .05, .1 ) )
 
 		util.Effect( TEMPLATE.MuzzleFlash && TEMPLATE.MuzzleFlash() || "MuzzleFlashGeneric", pEffectData )
 	end
+
+	local fEffects = TEMPLATE.Effects
+	if fEffects then fEffects( pEntity, vShoot ) end
 
 	local sProjectile = TEMPLATE.Projectile && TEMPLATE.Projectile()
 	if sProjectile then

@@ -19,7 +19,7 @@ local render_GetLightColor = render.GetLightColor // TODO: Somehow use render.Co
 
 local Lerp = Lerp
 
-// TODO: This really needs to be reworked to support the new FX_EjectaCloud
+// TODO: This really needs to be reworked to support the new EjectaCloud
 // And, perhaps, the sounds should be played on the server to alert AI
 
 sound.Add {
@@ -59,9 +59,9 @@ local EFFECTS = {
 	[ util.GetSurfaceIndex "metal" ] = function( self, pData )
 		local vPos = pData:GetOrigin()
 
-		FX_EjectaCloud {
+		EjectaCloud {
 			vOrigin = vPos,
-			flMagnitude = 300,
+			flMagnitude = 200,
 			ESurfaceProp = pData:GetSurfaceProp()
 		}
 
@@ -146,9 +146,9 @@ local EFFECTS = {
 	[ util.GetSurfaceIndex "concrete" ] = function( self, pData )
 		local vPos = pData:GetOrigin()
 
-		FX_EjectaCloud {
+		EjectaCloud {
 			vOrigin = vPos,
-			flMagnitude = 300,
+			flMagnitude = 200,
 			ESurfaceProp = pData:GetSurfaceProp()
 		}
 
@@ -265,9 +265,9 @@ local EFFECTS = {
 	[ util.GetSurfaceIndex "brick" ] = function( self, pData )
 		local vPos = pData:GetOrigin()
 
-		FX_EjectaCloud {
+		EjectaCloud {
 			vOrigin = vPos,
-			flMagnitude = 300,
+			flMagnitude = 200,
 			ESurfaceProp = pData:GetSurfaceProp()
 		}
 
@@ -498,9 +498,9 @@ local EFFECTS = {
 	end,
 
 	[ util.GetSurfaceIndex "dirt" ] = function( self, pData )
-		FX_EjectaCloud {
+		EjectaCloud {
 			vOrigin = pData:GetOrigin(),
-			flMagnitude = 300,
+			flMagnitude = 200,
 			ESurfaceProp = pData:GetSurfaceProp()
 		}
 	end,
@@ -512,9 +512,9 @@ local EFFECTS = {
 	[ -1 ] = function( self, pData )
 		local vPos = pData:GetOrigin()
 
-		FX_EjectaCloud {
+		EjectaCloud {
 			vOrigin = vPos,
-			flMagnitude = 300,
+			flMagnitude = 200,
 			ESurfaceProp = pData:GetSurfaceProp()
 		}
 	end

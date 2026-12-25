@@ -55,6 +55,23 @@ hook.Add( "Tick", "Director", function()
 		CallPlayerClassHook( ply, "PlayerTick", PlyTable )
 
 		local pFlashlight = PlyTable.GAME_pFlashlight
+
+		if !ply:Alive() || IsValid( ply:GetNW2Entity "GAME_pControlling" ) || IsValid( ply:GetNW2Entity "GAME_pVehicle" ) then
+			if IsValid( pFlashlight ) then
+				ply:EmitSound "FlashlightOff"
+				pFlashlight:Remove()
+				// Yes, this is really fucking necessary
+				// What the fuck
+				// Probably something related to safe
+				// next tick removal, a.k.a EFL_KILLME
+				// Thank you, Source Engine
+				// (Without this you hear the flashlight off sound twice, for... some... reason???)
+				PlyTable.GAME_pFlashlight = nil
+			end
+
+			return
+		end
+
 		local vEyePos = ply:EyePos()
 		local aAim = ply:EyeAngles()
 		local dAim = aAim:Forward()
@@ -88,27 +105,7 @@ hook.Add( "Tick", "Director", function()
 
 		if b then CEntity_SetNW2Int( ply, "DR_EAimingAt", nil ) end
 
-		local flReinforcements
-		local b = !cVisibleHostileReinforcementCountDown:GetBool()
-		for pEntity in pairs( __ALARMS_ACTIVE__ ) do
-			if !IsValid( pEntity ) then continue end
-			if pEntity:NearestPoint( vEyePos ):DistToSqr( vEyePos ) > 16777216/*4096*/ then continue end
-			if b then continue end
-			if pEntity:Classify() != ply:Classify() then
-				local flStart, flEnd = pEntity.flReinforcementStartTime, pEntity.flReinforcementEndTime
-				if flStart && flEnd then
-					flReinforcements = min( 1 - ( CurTime() - flStart ) / ( flEnd - flStart ), flReinforcements || 1 )
-				end
-			end
-		end
-
-		CEntity_SetNW2Float( ply, "ALARM_flHostileReinforcements", flReinforcements || 0 )
-
-		if CurTime() > ( PlyTable.DIRECTOR_MUSIC_VO_WAIT_RECOVER_TIME || 0 ) then
-			CEntity_SetNW2Float( ply, "DIRECTOR_MUSIC_VO_WAIT", math_Clamp( Lerp( FRILerpRate( .5, FrameTime() ), ply:GetNW2Float( "DIRECTOR_MUSIC_VO_WAIT", DIRECTOR_MUSIC_VO_WAIT ), DIRECTOR_MUSIC_VO_WAIT ), 0, DIRECTOR_MUSIC_VO_WAIT ) )
-		end
-
-		CEntity_SetNW2Float( ply, "GAME_flOxygenLimit", PlyTable.GAME_flOxygenLimit || 60 )
+		CEntity_SetNW2Float( ply, "GAME_flOxygenLimit", PlyTable.GAME_flOxygenLimit || 120 )
 
 		if ply:Alive() then
 			if IsValid( ply:GetNW2Entity "GAME_pControlling" ) then
@@ -133,7 +130,6 @@ hook.Add( "Tick", "Director", function()
 			if flBlood > 0 && f > 0 && f > .0016 then
 				local flTimeLeft = PlyTable.GAME_flBleedTimeLeft || 0
 				if flTimeLeft <= 0 then
-					ply:EmitSound "Bleed"
 					local v = ply:GetPos()
 					local f = ply:BoundingRadius() * 3
 					v:Add( ply:OBBCenter() )
@@ -147,18 +143,19 @@ hook.Add( "Tick", "Director", function()
 				else PlyTable.GAME_flBleedTimeLeft = flTimeLeft - f * 128 * math_Rand( .9, 1.1 ) * FrameTime() end
 			end
 
-			ply:SetNW2Float( "GAME_flBleeding", math_Clamp( f - .00001 * FrameTime(), 0, 1 ) )
+			ply:SetNW2Float( "GAME_flBleeding", math_Clamp( f - math.max( 0, .00004 * ( 1 - f / .004 ) ) * FrameTime(), 0, 1 ) )
 
 			flBlood = math_Clamp( flBlood + ( f > 0 && ( .0016 - f ) || .016 ) * FrameTime(), 0, 1 )
 			ply:SetNW2Float( "GAME_flBlood", flBlood )
 			o = o - FrameTime()
+			local flBloodEfficiencyFormula = 1 / ( 1 + math_exp( -18 * ( flBlood - .55 ) ) )
 			ply:SetNW2Float( "GAME_flOxygen", math_Clamp(
-				o + ( ( !ply:GetNW2Bool "GAME_bControlling" && ply:WaterLevel() >= 3 ) && CEntity_GetNW2Float( ply, "GAME_flOxygenRegeneration", 2 ) || (
-					( 1 / ( 1 + math_exp( -18 * ( flBlood - .55 ) ) ) ) * // Blood regeneration formula
-					( 1 + CEntity_GetNW2Float( ply, "GAME_flOxygenRegeneration", 2 ) )
-				) * FrameTime() ),
-				0, 
-				CEntity_GetNW2Float( ply, "GAME_flOxygenLimit", 0 )
+				o + (
+					flBloodEfficiencyFormula *
+					( ( ply:WaterLevel() >= 3 && 0 || 1 ) + CEntity_GetNW2Float( ply, "GAME_flOxygenRegeneration", 2 ) )
+				) * FrameTime(),
+				0,
+				CEntity_GetNW2Float( ply, "GAME_flOxygenLimit", 0 ) * flBloodEfficiencyFormula
 			) )
 		else
 			CEntity_SetNW2Float( ply, "GAME_flOxygen", CEntity_GetNW2Float( ply, "GAME_flOxygenLimit", 0 ) )

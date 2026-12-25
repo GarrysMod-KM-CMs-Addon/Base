@@ -18,16 +18,16 @@ local SURFACE_PROP_EJECTA_COLORS = {
 	}
 }
 
-function FX_EjectaCloud( tData )
-	// TODO: FX_EjectaCloudWater
-	FX_EjectaCloudLand( tData )
+function EjectaCloud( tData )
+	// TODO: EjectaCloudWater
+	EjectaCloudLand( tData )
 end
 
-function FX_EjectaCloudWater( tData )
+function EjectaCloudWater( tData )
 	// TODO
 end
 
-function FX_EjectaCloudLand( tData )
+function EjectaCloudLand( tData )
 	local vPos = tData.vOrigin
 	local flMagnitude = tData.flMagnitude
 	local ESurfaceProp = tData.ESurfaceProp
@@ -43,11 +43,15 @@ function FX_EjectaCloudLand( tData )
 
 	local flScale = flMagnitude / 800
 
+	local flAmount = flScale
+	if flAmount < 1 then
+		flAmount = flAmount ^ 1.5
+		flScale = flScale * ( flScale / flAmount )
+	end
+
 	local flTimeScale = flScale * 2
-
 	if flStrengthOverride then flTimeScale = flStrengthOverride / 800 end
-
-	if flTimeScale < 1 then flTimeScale = flTimeScale ^ .4 end
+	if flTimeScale < 1 then flTimeScale = flTimeScale ^ .4 else flTimeScale = flTimeScale ^ ( 2 / 3 ) end
 
 	// TODO: Optionally, autofind surfaceprops
 	local tColors = SURFACE_PROP_EJECTA_COLORS[ ESurfaceProp ] || SURFACE_PROP_EJECTA_COLORS[ -1 ]
@@ -55,7 +59,7 @@ function FX_EjectaCloudLand( tData )
 	local flColor2R, flColor2G, flColor2B = unpack( tColors[ 2 ] )
 	local flColor3R, flColor3G, flColor3B = unpack( tColors[ 3 ] )
 
-    for _ = 1, 10 * flScale do
+    for _ = 1, 10 * flAmount do
         local pPart = pEmitter:Add( "particle/particle_composite", vPos )
         if pPart then
             pPart:SetVelocity( vBaseVelocity + VectorRand():GetNormalized() * math.random( 100, 400 ) * flScale )
@@ -88,7 +92,7 @@ function FX_EjectaCloudLand( tData )
         end
     end
 
-    for _ = 1, 7 * flScale do
+    for _ = 1, 7 * flAmount do
         local pPart = pEmitter:Add( "particle/smokesprites_000" .. math.random( 1, 9 ), vPos )
         if pPart then
             pPart:SetVelocity( vBaseVelocity + VectorRand():GetNormalized() * math.random( 200, 600 ) * flScale )
@@ -121,7 +125,7 @@ function FX_EjectaCloudLand( tData )
         end
     end
 
-    for _ = 1, 12 * flScale do
+    for _ = 1, 12 * flAmount do
         local pPart = pEmitter:Add( "effects/fleck_cement" .. math.random( 1, 2 ), vPos )
         if pPart then
             pPart:SetVelocity( vBaseVelocity + VectorRand():GetNormalized() * math.random( 0, 700 ) * flScale )
@@ -157,7 +161,7 @@ function FX_EjectaCloudLand( tData )
 end
 
 function EFFECT:Init( pData )
-	FX_EjectaCloud {
+	EjectaCloud {
 		vOrigin = pData:GetPos(),
 		flMagnitude = pData:GetMagnitude()
 	}

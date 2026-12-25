@@ -71,11 +71,11 @@ cvars.AddChangeCallback( "PostProcess_Camera_00", function( _ /* sName */, _ /* 
 	g_pCurrentScreenspaceEffectsModifyColor.Camera_00 = function()
 		g_pDrawColorModify[ "$pp_colour_addr" ] = g_pDrawColorModify[ "$pp_colour_addr" ] + -.06
 		g_pDrawColorModify[ "$pp_colour_addg" ] = g_pDrawColorModify[ "$pp_colour_addg" ] + -.02
-		g_pDrawColorModify[ "$pp_colour_addb" ] = g_pDrawColorModify[ "$pp_colour_addb" ] + .05
+		g_pDrawColorModify[ "$pp_colour_addb" ] = g_pDrawColorModify[ "$pp_colour_addb" ] + .02
 
 		g_pDrawColorModify[ "$pp_colour_mulr" ] = g_pDrawColorModify[ "$pp_colour_mulr" ] + .02
 		g_pDrawColorModify[ "$pp_colour_mulg" ] = g_pDrawColorModify[ "$pp_colour_mulg" ] + .05
-		g_pDrawColorModify[ "$pp_colour_mulb" ] = g_pDrawColorModify[ "$pp_colour_mulb" ] + .1
+		g_pDrawColorModify[ "$pp_colour_mulb" ] = g_pDrawColorModify[ "$pp_colour_mulb" ] + .06
 
 		g_pDrawColorModify[ "$pp_colour_brightness" ] = g_pDrawColorModify[ "$pp_colour_brightness" ] + -.04
 		g_pDrawColorModify[ "$pp_colour_contrast" ] = g_pDrawColorModify[ "$pp_colour_contrast" ] * 1.65

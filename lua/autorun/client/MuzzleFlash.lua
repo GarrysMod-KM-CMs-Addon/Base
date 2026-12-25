@@ -6,6 +6,7 @@ local math_random = math.random
 local VectorRand = VectorRand
 local abs = math.abs
 local vector_origin = vector_origin
+local RealFrameTime = RealFrameTime
 
 function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 	EFFECT.m_flLifeTime = math.huge
@@ -83,13 +84,15 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 
 		local vVelocity = IsValid( pOwner ) && pOwner:GetVelocity() || vector_origin
 		local pEmitter = ParticleEmitter( fGetPos() )
-		local flLifeTime = FLASH.flSingleLifeTime || ( 1 / pData:GetMagnitude() )
-		local flScale = ( FLASH.flScaleMain || 1 ) - ( FLASH.flScaleSubtract || .8 ) * math_random() ^ 1.5
+		local flLifeTime = FLASH.flSingleLifeTime ||
+		math_max( RealFrameTime() * 2.5, 1 / pData:GetMagnitude() ) // I call this one a flash guard :)
+		* ( .5 + ( math_random() * math_random() ) ^ 1.5 * 1.5 )
+		local flScale = ( FLASH.flScaleMain || 1 ) - ( FLASH.flScaleSubtract || .5 ) * math_random() ^ ( 1 + 1 / 3 )
 
 		local bFirstPerson
 		if pOwner == LocalPlayer() && !pOwner:ShouldDrawLocalPlayer() then
 			bFirstPerson = true
-			flScale = flScale / 3
+			flScale = flScale * .3
 		end
 	
 		local aAngles = pData:GetAngles()
@@ -106,7 +109,7 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 			pPart:SetVelocity( vAdd * ( .1 + .9 * ( .5 * ( 2 - abs( flResultingSpreadRight ) - abs( flResultingSpreadUp ) ) ) ^ 2 ) * flScale / flLifeTime * 48 )
 			pPart.m_vOffset = Vector()
 	
-			pPart:SetDieTime( flLifeTime * math_Rand( .5, 1 ) )
+			pPart:SetDieTime( flLifeTime * math_Rand( 1, 1.25 ) )
 			pPart:SetStartAlpha( 255 )
 			pPart:SetEndAlpha( 0 )
 			pPart:SetStartSize( math_Rand( 16, 20 ) * flScale )
@@ -137,7 +140,7 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 			pPart:SetVelocity( vAdd * ( .1 + .9 * ( .5 * ( 2 - abs( flResultingSpreadRight ) - abs( flResultingSpreadUp ) ) ) ^ 2 ) * flScale / flLifeTime * 48 )
 			pPart.m_vOffset = Vector()
 	
-			pPart:SetDieTime( flLifeTime * math_Rand( .5, 1 ) )
+			pPart:SetDieTime( flLifeTime * math_Rand( 1, 1.25 ) )
 			pPart:SetStartAlpha( 255 )
 			pPart:SetEndAlpha( 0 )
 			pPart:SetStartSize( math_Rand( 16, 20 ) * flScale )

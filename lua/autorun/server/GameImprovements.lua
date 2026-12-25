@@ -58,6 +58,116 @@ local tonumber = tonumber
 local lower = string.lower
 local Vector = Vector
 
+hook.Add( "PlayerSay", "GameImprovements", function( pPlayer, sText, bTeam )
+	if bTeam then return "" end
+
+	local pVehicle = pPlayer:GetNW2Entity "GAME_pVehicle"
+
+	if IsValid( pVehicle ) then
+		local sLower = sText:lower()
+
+		if sLower == "!help" then
+			pPlayer:SendLua [[chat.AddText(Color(255,255,255),"!view to look around")]]
+			return ""
+		elseif sLower == "!view" then
+			local pSeats = pVehicle.pSeats
+			local pSeat = pSeats[ pVehicle.pUserToSeat[ pPlayer ] ]
+
+			pPlayer:SendLua( [[chat.AddText(Color(255,255,255),language.GetPhrase"]] .. pSeat.sName .. [[In")]] )
+
+			local pTaken, iTaken = {}, 0
+			local pEmpty, iEmpty = {}, 0
+
+			local pSeatBinds = pVehicle.pSeatBinds
+			for _, sBind in ipairs( pSeat.pBinds ) do
+				local pOtherSeat = pSeats[ pSeatBinds[ sBind ] ]
+				local pUser = pOtherSeat.pUser
+				if IsValid( pUser ) then
+					iTaken = iTaken + 1
+					pTaken[ pOtherSeat.sName .. "Name" ] = { sBind, pUser }
+				else
+					iEmpty = iEmpty + 1
+					pEmpty[ pOtherSeat.sName .. "Name" ] = sBind
+				end
+			end
+
+			if iEmpty > 0 then
+				pPlayer:SendLua [[chat.AddText()]]
+				for sName, sBind in pairs( pEmpty ) do pPlayer:SendLua( [[chat.AddText(Color(0,255,0),language.GetPhrase"]] .. sName .. [["," (!]] .. sBind .. [[) - empty")]] ) end
+			end
+
+			if iTaken > 0 then
+				pPlayer:SendLua [[chat.AddText()]]
+				for sName, pData in pairs( pTaken ) do pPlayer:SendLua( [[chat.AddText(Color(255,0,0),language.GetPhrase"]] .. sName .. [["," (!]] .. pData[ 1 ] .. [[) - taken by ",language.GetPhrase]] .. NameOf( pData[ 2 ] ):format "%q" .. [[)]] ) end
+			end
+
+			pVehicle:AdditionalView( pPlayer )
+
+			return ""
+		end
+
+		if sLower:byte() == 33 then // using byte comparison because I can't be a normal, sensible fucking person (it's sliiightly faster (probably (I think)))
+			local sCommand = sLower:sub( 2 )
+			local sSeat = pVehicle.pSeatBinds[ sCommand ]
+			if sSeat then
+				local pSeat = pVehicle.pSeats[ sSeat ]
+				if pSeat then
+					if IsValid( pSeat.pUser ) then
+						// Are they stupid? /j/j
+						// You're already there, silly!
+						if pSeat.pUser != pPlayer then pPlayer:SendLua [[chat.AddText(Color(255,0,0),language.GetPhrase"ThatSeatIsAlreadyOccupied")]] end
+						return ""
+					end
+					pVehicle:SwitchSeats( pPlayer, sSeat )
+					return ""
+				end
+			else
+				local pSeat = pVehicle.pSeats[ pVehicle.pUserToSeat[ pPlayer ] ]
+
+				local pCommands = pSeat.pCommands
+				if pCommands then
+					local pCommand = pCommands[ sCommand ]
+					if pCommand then
+						pCommand.Perform( pVehicle, pPlayer )
+						return ""
+					end
+				end
+
+				local pExits = pSeat.pExits
+				if pExits then
+					local pExit = pExits[ sCommand ]
+					if pExit then
+						local vExit = Vector( pExit.vExit )
+						vExit:Rotate( pVehicle:GetAngles() )
+						vExit:Add( pVehicle:GetPos() )
+
+						// TODO: Second check from seat to exit!
+						if util_TraceHull( {
+							start = vExit,
+							endpos = vExit,
+							mins = pPlayer:OBBMins(),
+							maxs = pPlayer:OBBMaxs(),
+							mask = MASK_SOLID
+						} ).Hit then
+							pPlayer:SendLua( [[chat.AddText(Color(255,0,0),language.GetPhrase"TheExitIsBlocked")]] )
+							return ""
+						else
+							pSeat.pUser = nil
+							pVehicle.pUserToSeat[ pPlayer ] = nil
+							pPlayer.GAME_pVehicle = nil
+							pPlayer:SetNW2Entity "GAME_pVehicle"
+							pPlayer:SetNW2String "GAME_sSeat"
+							pPlayer:SetParent()
+							pPlayer:SetPos( vExit )
+							return ""
+						end
+					end
+				end
+			end
+		end
+	end
+end )
+
 concommand.Add( "+drop", function() end )
 concommand.Add( "-drop", function( ply )
 	local pWeapon = ply:GetActiveWeapon()
@@ -145,6 +255,13 @@ function HasRangeAttack( ent )
 		end
 	end
 end
+
+hook.Add( "OnNPCKilled", "GameImprovements", function( pEntity, pAttacker )
+	if IsValid( pAttacker ) then
+		local fAddFrags = pAttacker.AddFrags
+		if fAddFrags then fAddFrags( pAttacker, max( 1, math.ceil( pEntity:GetMaxHealth() / 100 ) ) ) end
+	end
+end )
 
 local CAP_WEAPON_MELEE_ATTACK1 = CAP_WEAPON_MELEE_ATTACK1
 local CAP_WEAPON_MELEE_ATTACK2 = CAP_WEAPON_MELEE_ATTACK2
@@ -273,9 +390,19 @@ end )
 hook.Add( "PlayerDeathSound", "GameImprovements", function() return true end )
 
 hook.Add( "PlayerSwitchFlashlight", "GameImprovements", function( ply )
-	if !ply:Alive() then if IsValid( ply.GAME_pFlashlight ) then ply:EmitSound "FlashlightOff" ply.GAME_pFlashlight:Remove() end return end
+	if !ply:Alive() || IsValid( ply:GetNW2Entity "GAME_pControlling" ) || IsValid( ply:GetNW2Entity "GAME_pVehicle" ) then
+		if IsValid( ply.GAME_pFlashlight ) then
+			ply:EmitSound "FlashlightOff"
+			ply.GAME_pFlashlight:Remove()
+		end
 
-	if IsValid( ply.GAME_pFlashlight ) then ply:EmitSound "FlashlightOff" ply.GAME_pFlashlight:Remove() else
+		return
+	end
+
+	if IsValid( ply.GAME_pFlashlight ) then
+		ply:EmitSound "FlashlightOff"
+		ply.GAME_pFlashlight:Remove()
+	else
 		local pFlashlight = ents.Create "Luminary"
 		pFlashlight:SetPos( ply:GetShootPos() + ply:GetAimVector() * 32 )
 		pFlashlight:SetAngles( ply:EyeAngles() )
@@ -346,10 +473,13 @@ hook.Add( "PlayerHurt", "GameImprovements", function( ply, pAttacker, flHealth, 
 	flDamage / ( max( ply:Health(), ply:GetMaxHealth() ) * 112 ) ) )
 end )
 
+local cvGravity = GetConVar "sv_gravity"
+
 hook.Add( "GetFallDamage", "GameImprovements", function( ply, flSpeed )
-	local flRatio = flSpeed / ( ply:GetJumpPower() * 1.5 )
-	if flRatio <= 1 then return 0 end
-	return flRatio ^ 1.5 * 32
+	local flSafeSpeed = ply:GetJumpPower() * 2
+	if flSpeed <= flSafeSpeed then return 0 end
+	local flExcessMeters = ( ( flSpeed ^ 2 ) - ( flSafeSpeed ^ 2 ) ) / ( 2 * math.max( cvGravity:GetFloat(), 1 ) ) * .0254
+	return flExcessMeters * 9.8
 end )
 
 hook.Add( "CreateEntityRagdoll", "GameImprovements", function( pOwner, pRagdoll )
@@ -447,7 +577,7 @@ hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data )
 		Data.Damage = Data.Damage * .1
 	end
 
-	local flMuzzleFlashTime = math_Clamp( ( pShooter.Primary_flDelay || .1 ) * ( .5 + ( 1 - random() * random() ) ), 0, .6 )
+	local flMuzzleFlashTime = math_Clamp( ( pShooter.Primary_flDelay || .1 ) * ( .5 + ( random() * random() ) ^ 1.5 * 1.5 ), 0, 1 / 3 )
 	local flForce = max( Data.Force, 1 )
 	Data.Callback = function( atk, tr, dmg )
 		DispatchRangeAttack( atk, tr.StartPos, tr.HitPos, flDamage )
@@ -506,6 +636,9 @@ hook.Add( "EntityTakeDamage", "GameImprovements", function( pEntity, pDamage )
 
 	if pEntity:GetNW2Bool "GAME_bControlling" then pDamage:ScaleDamage( 0 ) return end
 
+	local pVehicle = pEntity.GAME_pVehicle
+	if IsValid( pVehicle ) && !pVehicle:AllowPassengerDamage( pEntity, pDamage ) then pDamage:ScaleDamage( 0 ) return end
+
 	if pDamage:GetDamageForce() == vector_origin then pDamage:SetDamageForce( Vector( 0, 0, 1 ) ) end
 
 	local pInflictor = pDamage:GetInflictor()
@@ -546,23 +679,6 @@ hook.Add( "EntityTakeDamage", "GameImprovements", function( pEntity, pDamage )
 		local flHealth = pEntity:Health() - pDamage:GetDamage()
 		pEntity:SetHealth( flHealth )
 		if flHealth <= 0 then pEntity:Remove() end
-	end
-end )
-
-hook.Add( "EntityKeyValue", "GameImprovementsGatherSunInformation", function( pEntity, sKey, sValue )
-	if !SUN_HAS_A_NAME && CurTime() > 2 then hook.Remove( "EntityKeyValue", "GameImprovementsGatherSunInformation" ) return end
-
-	if pEntity:GetClass() == "light_environment" then
-		sKey = lower( sKey )
-		if sKey == "targetname" && sValue != "" then SUN_HAS_A_NAME = true
-		elseif sKey == "angles" then SUN_ANGLES = Angle( sValue )
-		elseif sKey == "pitch" then SUN_PITCH_OVERRIDE = tonumber( sValue ) || 0
-		elseif sKey == "_light" then
-			local R, G, B, A = sValue:match "(%d+)%s+(%d+)%s+(%d+)%s+(%d+)"
-			R, G, B, A = tonumber( R ) || -1, tonumber( G )|| -1, tonumber( B ) || -1, tonumber( A ) || -1
-			SUN_COLOR = Color( R, G, B )
-			SUN_BRIGHTNESS = A * .008
-		end
 	end
 end )
 
@@ -627,7 +743,37 @@ ENTITY_BY_CLASS.env_tonemap_controller = function( pEntity )
 	end
 end
 
+local PHYSENV_PERFORMANCE_SETTINGS = {
+	MaxVelocity = 999999,
+	MaxAngularVelocity = 999999,
+
+	LookAheadTimeObjectsVsWorld = 2,
+	LookAheadTimeObjectsVsObject = 1,
+
+	MaxCollisionChecksPerTimestep = 100000,
+	MaxCollisionsPerObjectPerTimestep = 25,
+
+	MinFrictionMass = .01,
+	MaxFrictionMass = 99999
+}
+
+local METERS_PER_UNIT = 254e-4
+
+local LAT_RAD = ( 48 + 27 / 60 + 53 / 3600 ) * ( math.pi / 180 )
+local G_LOCAL_MS2 = ( 9.7803253359 * ( 1 + 0.00193185265241 * ( math.sin( LAT_RAD ) ^ 2 ) ) ) / math.sqrt( 1 - 0.00669437999014 * ( math.sin( LAT_RAD ) ^ 2 ) )
+
+local AIR_DENSITY_KGM3 = ( 101325 * ( ( 78084e-6 * 28.0134 + 20946e-5 * 31.9988 + 934e-5 * 39.948 + 42e-5 * 44.0095 ) / 1000 ) ) / ( ( 6.02214076e23 * 1.380649e-23 ) * ( 273.15 + 15 ) )
+local GRAV = Vector( 0, 0, -(G_LOCAL_MS2 / METERS_PER_UNIT ) )
+
+local physenv_SetPerformanceSettings = physenv.SetPerformanceSettings
+local physenv_SetGravity = physenv.SetGravity
+local physenv_SetAirDensity = physenv.SetAirDensity
+
 hook.Add( "Think", "GameImprovements", function()
+	physenv_SetPerformanceSettings( PHYSENV_PERFORMANCE_SETTINGS )
+	physenv_SetGravity( GRAV )
+	physenv_SetAirDensity( AIR_DENSITY_KGM3 )
+
 	RunConsoleCommand( "ai_serverragdolls", "1" )
 
 	SetGlobal2Bool( "g_bImmersiveMode", cImmersiveMode:GetBool() )
@@ -768,15 +914,14 @@ function GameImprovements_StartCommand( ply, cmd )
 			if IsValid( pWeapon ) then PlyTable.GAME_sRestoreGun = CEntity_GetClass( pWeapon ) end
 		end
 
-		if pVehicle.bDriverHoldingUse then
-			if !cmd:KeyDown( IN_USE ) then
-				pVehicle.bDriverHoldingUse = nil
-			end
-		else
-			if ply:KeyDown( IN_USE ) && pVehicle:ExitVehicle( ply ) then return end
-		end
+		local pSeat = pVehicle.pSeats[ pVehicle.pUserToSeat[ ply ] ]
 
-		pVehicle:PlayerControls( ply, cmd )
+		local fPlayerControls = pSeat.PlayerControls
+		if fPlayerControls then fPlayerControls( pVehicle, ply, cmd ) end
+
+		local fPassengerIsVisible = pSeat.PassengerIsVisible
+		if fPassengerIsVisible then ply:SetNoDraw( !fPassengerIsVisible( pVehicle, ply ) ) end
+
 		cmd:AddKey( IN_DUCK )
 
 		local pHands = ply:GetWeapon "Hands"
@@ -787,6 +932,8 @@ function GameImprovements_StartCommand( ply, cmd )
 		if IsValid( pSwim ) then pSwim:Remove() end
 		return
 	end
+
+	ply:SetNoDraw( IsValid( ply:GetNW2Entity "GAME_pControlling" ) )
 
 	BloodlossStuff( ply, cmd )
 

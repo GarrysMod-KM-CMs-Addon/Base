@@ -1,3 +1,5 @@
+// TODO: Proper muzzleflash
+
 DEFINE_BASECLASS "BaseBulletWeapon_DEPRECATED"
 
 SWEP.Category = "Assault Rifles"

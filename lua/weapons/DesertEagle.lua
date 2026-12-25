@@ -10,7 +10,7 @@ SWEP.Primary.Automatic = false
 SWEP.Primary.Ammo = "Pistol"
 SWEP.Primary_flSpreadX = .0094
 SWEP.Primary_flSpreadY = .0094
-SWEP.Primary_flDamage = 40
+SWEP.Primary_flDamage = 70
 SWEP.Primary_flDelay = .06
 SWEP.Secondary.ClipSize = -1
 SWEP.Secondary.DefaultClip = -1
@@ -33,7 +33,7 @@ if file.Exists( "models/weapons/FC3W/FC3d50w.mdl", "GAME" ) then
 
 	SWEP.flViewModelZ = -.5
 
-	SWEP.vViewModelAim = Vector( -4, -3.506, .31 - SWEP.flViewModelZ )
+	SWEP.vViewModelAim = Vector( -4, -3.506, .81 )
 	SWEP.vViewModelAimAngle = Vector( .2, -.29, -2.452 )
 
 	sound.Add {

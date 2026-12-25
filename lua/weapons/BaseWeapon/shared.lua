@@ -235,7 +235,7 @@ function SWEP:GetReloadActivity() return ACT_VM_RELOAD end
 
 function SWEP:GetMuzzleFlash() return "MuzzleFlashGeneric" end
 
-local tBlockMuzzleFlashEvents = { [ 20 ] = true, [ 21 ] = true, [ 22 ] = true, [ 5001 ] = true }
+local tBlockMuzzleFlashEvents = { [ 20 ] = true, [ 21 ] = true, [ 22 ] = true, [ 5001 ] = true, [ 5003 ] = true }
 function SWEP:FireAnimationEvent( pos, ang, EEvent ) return tBlockMuzzleFlashEvents[ EEvent ] end
 
 SWEP.m_flNextMuzzleFlash = 0
@@ -258,7 +258,7 @@ function SWEP:DoMuzzleFlashInternal( pOwner )
 	pEffectData:SetNormal( a:Forward() )
 	pEffectData:SetAngles( a )
 	pEffectData:SetAttachment( 1 )
-	pEffectData:SetMagnitude( 1 / math_Clamp( flDelay * math_Rand( .75, 1.25 ), .05, .1 ) )
+	pEffectData:SetMagnitude( 1 / math_Clamp( flDelay, .05, .1 ) )
 	util_Effect( self:GetMuzzleFlash(), pEffectData )
 end
 

@@ -1,4 +1,4 @@
-local VELOCITY = 8192
+local VELOCITY = 14000
 
 local CEntity = FindMetaTable "Entity"
 local CEntity_GetTable = CEntity.GetTable

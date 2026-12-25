@@ -6,7 +6,7 @@ VOICE_ONLY = 3
 
 local l_EVoiceMode = VOICE_NORMAL
 
-local l_tSetVoiceMode = {
+local l_pSetVoiceMode = {
 	[ VOICE_LOBBY ] = function()
 		hook.Add( "PlayerCanHearPlayersVoice", "GameImprovements", function() return true end )
 		hook.Add( "PlayerCanSeePlayersChat", "GameImprovements", function() return true end )
@@ -47,14 +47,14 @@ local l_tSetVoiceMode = {
 	end
 }
 
-function CORE_VOICE_MODE( ENew )
-	local fAction = l_tSetVoiceMode[ ENew ]
+function VoiceMode( ENew )
+	local fAction = l_pSetVoiceMode[ ENew ]
 	if fAction then
 		fAction()
 		l_EVoiceMode = ENew
 	end
 end
 
-function CORE_GET_VOICE_MODE() return l_EVoiceMode end
+function GetVoiceMode() return l_EVoiceMode end
 
-CORE_VOICE_MODE( VOICE_NORMAL )
+VoiceMode( VOICE_NORMAL )
