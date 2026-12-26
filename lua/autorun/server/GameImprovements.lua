@@ -550,13 +550,13 @@ hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data )
 
 	local flDamage = Data.Damage
 
-	local tColor
+	local tColor = pShooter.GAME_pFireBulletsOverrideLightColor
 
 	if !Data.TracerName then Data.TracerName = "Bullet" end
 
 	local bTracer = Data.Tracer > 0
 
-	if bTracer then tColor = TRACER_COLOR[ Data.TracerName || "Bullet" ] || TRACER_COLOR.Bullet end
+	if bTracer && !tColor then tColor = TRACER_COLOR[ Data.TracerName || "Bullet" ] || TRACER_COLOR.Bullet end
 	if Data.HullSize == 0 then Data.HullSize = TRACER_SIZE[ Data.TracerName || "Bullet" ] || TRACER_SIZE.Bullet end
 
 	local pOwner = GetOwner( pShooter )
@@ -608,7 +608,7 @@ hook.Add( "EntityFireBullets", "GameImprovements", function( pShooter, Data )
 		local fOnBulletImpact = pTarget.OnBulletImpact
 		if fOnBulletImpact then fOnBulletImpact( pTarget, dDamage ) end
 
-		if bMuzzleFlash then
+		if bMuzzleFlash && tColor != true then
 			net_Start "EphemeralLight"
 				net_WriteFloat( tColor[ 4 ] / 255 * ViolentAssRandomInternal() ) // Brightness
 				net_WriteFloat( 384 * ViolentAssRandomInternal() ) // Size
@@ -628,8 +628,6 @@ end )
 
 local cvPersistAll = CreateConVar( "bPersistAll", 1, FCVAR_NEVER_AS_STRING + FCVAR_NOTIFY + FCVAR_ARCHIVE, "Everything persists", 0, 1 )
 local cvPersist = GetConVar "sbox_persist"
-
-hook.Add( "PhysgunPickup", "GameImprovements", function() return true end )
 
 hook.Add( "EntityTakeDamage", "GameImprovements", function( pEntity, pDamage )
 	// Bloodloss only works on players for now, so see PlayerHurt for bloodloss code

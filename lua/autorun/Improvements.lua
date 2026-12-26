@@ -340,7 +340,7 @@ HULL_HUMAN_DUCK_MINS, HULL_HUMAN_DUCK_MAXS = Vector( -16, -16, 0 ), Vector( 16, 
 HULL_HUMAN_DUCK_HIT_MINS, HULL_HUMAN_DUCK_HIT_MAXS = Vector( -16, -16, 0 ), Vector( 16, 16, 48 )
 
 // Shoulder to eye
-HUMAN_AIM_SPEED = 14
+HUMAN_AIM_SPEED = 10
 
 HUMAN_SPRINT_SPEED = 285
 HUMAN_JOG_SPEED = 180
@@ -348,7 +348,7 @@ HUMAN_WALK_SPEED = 70
 
 HUMAN_JUMP_HEIGHT = 56
 
-UNIVERSAL_FOV = 42
+UNIVERSAL_FOV = 40
 
 // At the hip facing leftwards (rifles) or at the hand (pistols)
 WEAPON_STANCE_PASSIVE = 0

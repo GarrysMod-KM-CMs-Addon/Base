@@ -526,7 +526,7 @@ local tApplyRecoil = {
 		pos:Add( vAdd )
 
 		vAdd = Vector( pRecoilKickSpring.Unpack() )
-		vAdd[ 1 ] = vAdd[ 1 ] * Lerp( flAimMultiplier, 2 * ( MyTable.flAimShoot || 4 ), 6 * ( MyTable.flAimShoot || 4 ) )
+		vAdd[ 1 ] = vAdd[ 1 ] * Lerp( flAimMultiplier, 2 * ( MyTable.flAimShoot || 4 ), 6 * ( MyTable.flAimShootHip || MyTable.flAimShoot || 4 ) )
 		vAdd[ 2 ] = vAdd[ 2 ] * Lerp( flAimMultiplier, .1, .35 )
 		vAdd[ 3 ] = vAdd[ 3 ] * Lerp( flAimMultiplier, .1, .35 )
 		vAdd:Rotate( ang )
@@ -1022,9 +1022,9 @@ function SWEP:CalcViewModelView( _, pos, ang )
 
 	local flMultiplier = MyTable.flAimMultiplier
 	if bZoom then
-		flMultiplier = math_max( 0, MyTable.flAimMultiplier - ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * flMultiplier ^ 1.1 * flFrameTime )
+		flMultiplier = math_max( 0, MyTable.flAimMultiplier - ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * flMultiplier * flFrameTime )
 	else
-		flMultiplier = min( 1, MyTable.flAimMultiplier + ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * ( 1 - flMultiplier ) ^ 1.1 * flFrameTime )
+		flMultiplier = min( 1, MyTable.flAimMultiplier + ply:GetNW2Float( "CTRL_flAimSpeed", HUMAN_AIM_SPEED ) * ( 1 - flMultiplier ) * flFrameTime )
 	end
 
 	MyTable.flAimMultiplier = flMultiplier

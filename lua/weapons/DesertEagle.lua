@@ -36,6 +36,8 @@ if file.Exists( "models/weapons/FC3W/FC3d50w.mdl", "GAME" ) then
 	SWEP.vViewModelAim = Vector( -4, -3.506, .81 )
 	SWEP.vViewModelAimAngle = Vector( .2, -.29, -2.452 )
 
+	SWEP.flViewModelFoV = 45
+
 	sound.Add {
 		name = "Weapon_Cd50.MagIn",
 		channel = CHAN_ITEM,

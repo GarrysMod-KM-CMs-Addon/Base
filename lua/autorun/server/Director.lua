@@ -68,8 +68,6 @@ hook.Add( "Tick", "Director", function()
 				// (Without this you hear the flashlight off sound twice, for... some... reason???)
 				PlyTable.GAME_pFlashlight = nil
 			end
-
-			return
 		end
 
 		local vEyePos = ply:EyePos()

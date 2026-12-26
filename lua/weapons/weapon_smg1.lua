@@ -32,7 +32,10 @@ SWEP.flSidewaysRecoilMin = -.22
 SWEP.flSidewaysRecoilMax = .22
 SWEP.flUpwardsRecoilMin = .55
 SWEP.flUpwardsRecoilMax = .95
-SWEP.WPN_SHOOT = WPN_SUBMACHINEGUN
+SWEP.WPN_SHOOT = WPN_SUBMACHINEGUN
+SWEP.flAimShoot = 12
+SWEP.flAimShootHip = 3
+SWEP.flViewModelFoV = 45
 SWEP.flViewModelX = 0
 
 if CLIENT then

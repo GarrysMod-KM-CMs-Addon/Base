@@ -72,7 +72,7 @@ function WeaponReverbIsOutside( vShoot, flRoomScale )
 		local flDist
 		if tr.HitSky then
 			flDist = REVERB_SKY_DIST
-		elseif not tr.Hit then
+		elseif !tr.Hit then
 			flDist = REVERB_MAX_DIST
 		else
 			flDist = math_min( CVector_Distance( vShoot, tr.HitPos ), REVERB_MAX_DIST )
@@ -92,6 +92,12 @@ function WeaponReverbIsOutside( vShoot, flRoomScale )
 
 	return flEstimatedVolume >= flRoomScale
 end
+
+local net_Start = net.Start
+local net_WriteFloat = net.WriteFloat
+local net_WriteVector = net.WriteVector
+local net_WriteUInt = net.WriteUInt
+local net_Broadcast = net.Broadcast
 
 local ents_Create = ents.Create
 local Clamp = math.Clamp
@@ -148,6 +154,19 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 		pShell:SetAngles( aShoot )
 		pShell:SetOwner( pEntity )
 		pShell:Spawn()
+
+		local tColor = TEMPLATE.LightColor && TEMPLATE.LightColor()
+		if tColor && tColor != true then
+			net_Start "EphemeralLight"
+				net_WriteFloat( tColor[ 4 ] / 255 * ViolentAssRandomInternal() ) // Brightness
+				net_WriteFloat( ( TEMPLATE.LightRadius && TEMPLATE.LightRadius() || 384 ) * ViolentAssRandomInternal() ) // Size
+				local f = flDelay * ViolentAssRandomInternal()
+				net_WriteFloat( f ) // Existence length
+				net_WriteFloat( f ) // Fade time
+				net_WriteVector( vShoot ) // Position
+				net_WriteUInt( tColor[ 1 ], 8 ) net_WriteUInt( tColor[ 2 ], 8 ) net_WriteUInt( tColor[ 3 ], 8 ) // R, G, B
+			net_Broadcast()
+		end
 	else
 		vSpread[ 1 ] = TEMPLATE.SpreadX && TEMPLATE.SpreadX() || 0
 		vSpread[ 2 ] = TEMPLATE.SpreadY && TEMPLATE.SpreadY() || 0
@@ -156,6 +175,8 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 		pBullet.Src = vShoot
 		pBullet.Dir = dShoot
 		pBullet.Damage = TEMPLATE.Damage && TEMPLATE.Damage() || 0
+
+		if TEMPLATE.LightColor then pEntity.GAME_pFireBulletsOverrideLightColor = TEMPLATE.LightColor() end
 
 		CEntity_FireBullets( pEntity, pBullet )
 	end

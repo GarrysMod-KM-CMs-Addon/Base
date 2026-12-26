@@ -484,7 +484,7 @@ hook.Add( "Tick", "Graphics", function()
 	flFogB = math_Approach( flFogB, vTargetColor[ 3 ] ^ .75 * 255, 32 * flFrameTime )
 
 	local flBrightness = GetBrightnessVector( vColor )
-	local flMult = flBrightness < .5 && math_Clamp( math_Remap( flBrightness, 0, .5, 0, 1 ) ^ .5, 0, 1 ) || math_Clamp( math_Remap( flBrightness, .5, 1, 1, 0 ), 0, 1 ) ^ .5
+	local flMult = math_Clamp( flBrightness < .5 && math_Remap( flBrightness, 0, .5, 0, 1 ) || math_Remap( flBrightness, .5, 1, 1, 0 ), 0, 1 ) ^ ( 1 / 3 )
 	flCorrectR = math_Approach( flCorrectR, ( vColor[ 1 ] * flMult ) ^ .5, .5 * flFrameTime )
 	flCorrectG = math_Approach( flCorrectG, ( vColor[ 2 ] * flMult ) ^ .5, .5 * flFrameTime )
 	flCorrectB = math_Approach( flCorrectB, ( vColor[ 3 ] * flMult ) ^ .5, .5 * flFrameTime )
@@ -501,13 +501,13 @@ hook.Add( "Tick", "Graphics", function()
 
 	flBloom = Lerp( FRILerpRate( .5, flFrameTime ), flBloom || 0, math_max( 0, ( 1 - flColorSum ^ .5 + ( 1 - flDeath ) ^ 2 * .5 ) ^ 1.5 ) )
 
-	g_pDrawColorModify[ "$pp_colour_addr" ] = flCorrectR * ( .1 + flBloom / 3 )
-	g_pDrawColorModify[ "$pp_colour_addg" ] = flCorrectG * ( .1 + flBloom / 3 )
-	g_pDrawColorModify[ "$pp_colour_addb" ] = flCorrectB * ( .1 + flBloom / 3 )
-	
-	g_pDrawColorModify[ "$pp_colour_mulr" ] = flCorrectR * 5
-	g_pDrawColorModify[ "$pp_colour_mulg" ] = flCorrectG * 5
-	g_pDrawColorModify[ "$pp_colour_mulb" ] = flCorrectB * 5
+	g_pDrawColorModify[ "$pp_colour_addr" ] = flCorrectR * ( .05 + flBloom / 3 )
+	g_pDrawColorModify[ "$pp_colour_addg" ] = flCorrectG * ( .05 + flBloom / 3 )
+	g_pDrawColorModify[ "$pp_colour_addb" ] = flCorrectB * ( .05 + flBloom / 3 )
+
+	g_pDrawColorModify[ "$pp_colour_mulr" ] = flCorrectR * 8
+	g_pDrawColorModify[ "$pp_colour_mulg" ] = flCorrectG * 8
+	g_pDrawColorModify[ "$pp_colour_mulb" ] = flCorrectB * 8
 
 	g_pDrawColorModify[ "$pp_colour_brightness" ] = 0
 	g_pDrawColorModify[ "$pp_colour_contrast" ] = 1 + flBloom ^ 1.2 * 2.5
@@ -547,14 +547,14 @@ hook.Add( "Tick", "Graphics", function()
 	flBloomMultiply = math_Remap( flBloom ^ 1.5, 0, 1, 2 / 3, 4.2 )
 	flBloomColorMultiply = math_Remap( flBloom ^ 1.2, 0, 1, 1, 1.4 )
 
-	flFogDistance = Lerp( FRILerpRate( 2, flFrameTime ), flFogDistance, flViewAverage * ( 2 - flBloom ) )
+	flFogDistance = Lerp( FRILerpRate( 2, flFrameTime ), flFogDistance, flViewAverage * ( .75 - flBloom * .5 ) )
 
 	local flBrightness = GetBrightnessVector( vTargetColor ) * 1.75
 
 	flFogMaxDensity = math_Approach(
 		flFogMaxDensity,
 		math_Clamp(
-			( flBrightness < .5 && math_Remap( flBrightness, 0, .5, 0, 1 ) || math_Remap( flBrightness, .5, 1, 1, 0 ) ) * ( .4 + flBloom * .6 ),
+			math_Clamp( ( flBrightness < .5 && math_Remap( flBrightness, 0, .5, 0, 1 ) || math_Remap( flBrightness, .5, 1, 1, 0 ) ), 0, 1 ) ^ ( 1 / 3 ) * ( 2 / 3 + flBloom / 3 ),
 			0, 1
 		),
 		flFrameTime / 3

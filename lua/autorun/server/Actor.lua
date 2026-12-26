@@ -116,6 +116,8 @@ function ACTOR_STOP_CONTROL_INVALID( pPlayer )
 	pPlayer:SetCollisionGroup( COLLISION_GROUP_PLAYER )
 end
 
+MOVEMANIP_FULL = 0 // Changes speed forward and backward (allows -1 playback rate)
+
 // TODO: Would this be better with VMatrixes or quanterions???
 
 // TODO: Will this need to be changed when we allow different bones to handle pitch and yaw?
