@@ -286,6 +286,7 @@ function ENT:GetBrightnessColor( c/*, MyTable*/ ) return c.r * .00083372549 + c.
 ENT.flLuminosityPower = .1
 function ENT:GetVisionStrengthIncreaseSpeed( VecOrEnt, vEyePos, MyTable )
 	MyTable = MyTable || CEntity_GetTable( self )
+
 	if isentity( VecOrEnt ) then
 		local flRealVisionRange = MyTable.flMaxVisionRange + ( math.max( 0, VecOrEnt:BoundingRadius() - 316.832123 ) ^ 1.25 ) * 58.745 * ( MyTable.flMaxVisionRange / 12000 )
 		if MyTable.bNightVision then return 6 * math_Remap( vEyePos:Distance( VecOrEnt:GetPos() + VecOrEnt:OBBCenter() ), 0, flRealVisionRange, 1, 0 ) end
@@ -295,6 +296,7 @@ function ENT:GetVisionStrengthIncreaseSpeed( VecOrEnt, vEyePos, MyTable )
 		if c then return 6 * math_Remap( vEyePos:Distance( VecOrEnt:GetPos() + VecOrEnt:OBBCenter() ), 0, flRealVisionRange, 1, 0 ) * MyTable.GetBrightnessColor( self, c, MyTable ) ^ MyTable.flLuminosityPower end
 		VecOrEnt = VecOrEnt:GetPos() + VecOrEnt:OBBCenter()
 	end
+
 	return 3 * math_Remap( vEyePos:Distance( VecOrEnt ), 0, MyTable.flMaxVisionRange, 1, 0 )
 end
 

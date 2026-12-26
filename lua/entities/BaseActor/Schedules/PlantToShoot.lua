@@ -44,14 +44,26 @@ local function Dodge( self, pSchedule, MyTable, pEnemy )
 end
 
 // TODO: Properly dodge against things with multiple weapons (e.g., vehicles)
+// Returns nil for safe
+// Returns false if we MIGHT WANT TO dodge
 local function MustDodge( self, pEnemy, pTrueEnemy )
 	if pEnemy.GetShootPos && pEnemy.GetAimVector then
-		return TraceLine( {
-			start = pEnemy:GetShootPos(),
-			endpos = pEnemy:GetShootPos() + pEnemy:GetAimVector() * 999999,
+		local vShoot = pEnemy:GetShootPos()
+		local dShoot = pEnemy:GetAimVector()
+		local tr = TraceLine {
+			start = vShoot,
+			endpos = vShoot + dShoot * 999999,
 			mask = MASK_SHOT_HULL,
 			filter = SimpleRelatedFilterDouble( pEnemy, pTrueEnemy )
-		} ).Entity == self
+		}
+		if tr.Entity == self then return true end
+		if TraceLine( {
+			start = vShoot,
+			endpos = self:GetPos() + self:OBBCenter(),
+			mask = MASK_SHOT_HULL,
+			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+		} ).Hit then return end
+		if ( self:NearestPoint( tr.HitPos ) - vShoot ):GetNormalized():Dot( dShoot ) > .991444861374 then return false end
 	end
 end
 
@@ -92,7 +104,8 @@ RegisterSchedule( "PlantToShoot", {
 			end
 		end
 
-		if MustDodge( self, pEnemy, pTrueEnemy ) || random() <= .1 * MyTable.m_flFrameTime && !TraceLine( {
+		local bDodge = MustDodge( self, pEnemy, pTrueEnemy )
+		if bDodge || bDodge == false && random() <= 1.5 * MyTable.m_flFrameTime || random() <= .1 * MyTable.m_flFrameTime && !TraceLine( {
 			start = self:EyePos(),
 			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
 			mask = MASK_SHOT_HULL,
@@ -156,7 +169,8 @@ RegisterSchedule( "PlantToShootPlant", {
 		// Well, unless we're a Combine Hunter. But those aren't in the game yet :)
 		// And, on the second thought, they actualy probably should dodge even when planted.
 
-		if MustDodge( self, pEnemy, pTrueEnemy ) || random() <= 1 / 3 && !TraceLine( {
+		local bDodge = MustDodge( self, pEnemy, pTrueEnemy )
+		if bDodge || bDodge == false && random() <= 1.5 * MyTable.m_flFrameTime || random() <= 1 / 3 && !TraceLine( {
 			start = self:EyePos(),
 			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
 			mask = MASK_SHOT_HULL,
