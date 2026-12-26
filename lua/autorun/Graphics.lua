@@ -273,13 +273,13 @@ local CVector_Div = CVector.Div
 
 local CAngle_Forward = FindMetaTable( "Angle" ).Forward
 
-local pLocalPlayer, pViewEntity
+local pLocalPlayer, pViewEntity, pVehicle
 
 local trRequestAnalyze = {
 	endpos = vTemp,
 	mask = MASK_VISIBLE_AND_NPCS,
 	filter = function( pEntity )
-		if pEntity == pLocalPlayer || pEntity == pViewEntity || pEntity.__PROJECTILE__ then return false end
+		if IsBullshitNonSolidEntity( pEntity ) || pEntity == pLocalPlayer || pEntity == pViewEntity || pEntity == pVehicle || pEntity.__PROJECTILE__ then return false end
 		return true
 	end
 }
@@ -292,6 +292,25 @@ local g_pCurrentScreenspaceEffectsModifyColor = g_pCurrentScreenspaceEffectsModi
 local render_SetShadowColor = render.SetShadowColor
 local render_SetShadowsDisabled = render.SetShadowsDisabled
 local render_SetShadowDistance = render.SetShadowDistance
+
+local CARDINAL_DIRECTIONS = {
+    Vector( 1, 0, 0 ), Vector( -1, 0, 0 ),
+    Vector( 0, 1, 0 ), Vector( 0, -1, 0 ),
+    Vector( 0, 0, 1 ), Vector( 0, 0, -1 )
+}
+
+function GetLightAt( vPos )
+    local flVectorRed, flVecorGreen, flVectorBlue = 0, 0, 0
+
+    for i = 1, 6 do
+        local vLight = render_ComputeLighting( vPos, CARDINAL_DIRECTIONS[ i ] )
+        if vLight[ 1 ] > flVectorRed then flVectorRed = vLight[ 1 ] end
+        if vLight[ 2 ] > flVecorGreen then flVecorGreen = vLight[ 2 ] end
+        if vLight[ 3 ] > flVectorBlue then flVectorBlue = vLight[ 3 ] end
+    end
+
+    return flVectorRed, flVecorGreen, flVectorBlue
+end
 
 local function SendLuminosity()
 	DynamicHighDynamicRangeCheck() // Do this here for optimization reasons
@@ -310,7 +329,7 @@ local function SendLuminosity()
 
 	trRequestAnalyze.start = vPos
 
-	local flLen = pLocalPlayer:BoundingRadius() * 1.5
+	local flLen = pLocalPlayer:BoundingRadius()
 	for flPitch = -90, 90, 33.75 do
 		for flYaw = 0, 360, 33.75 do
 			iPasses = iPasses + 1
@@ -325,9 +344,17 @@ local function SendLuminosity()
 
 			local tr = util_TraceLine( trRequestAnalyze )
 
-			local vLight = render_ComputeLighting( tr.HitPos, tr.HitNormal )
-			CVector_Mul( vLight, 1.5 )
-			CVector_Add( vColor, vLight )
+			local vLight
+
+			if tr.Hit then
+				vLight = render_ComputeLighting( tr.HitPos, tr.HitNormal )
+				CVector_Mul( vLight, 1.5 )
+				CVector_Add( vColor, vLight )
+			else
+				vLight = Vector( GetLightAt( vPos ) )
+				CVector_Mul( vLight, 1.5 )
+				CVector_Add( vColor, vLight )
+			end
 
 			aEye[ 1 ] = aEye[ 1 ] - flPitch
 			aEye[ 2 ] = aEye[ 2 ] - flYaw
@@ -350,8 +377,6 @@ local DOF_NODE_COUNT = 16
 local DOF_NODE_COUNT_PLUS_ONE = DOF_NODE_COUNT + 1
 
 local function CalculateDepthOfField( vEye, flFrameTime )
-	local pVehicle = pLocalPlayer:GetNW2Entity "GAME_pVehicle"
-
 	local vForward = IsValid( pVehicle ) && EyeVector() || pLocalPlayer:GetAimVector()
 	CVector_Mul( vForward, TRACE_HUGE_LENGTH )
 	CVector_Add( vForward, vEye )
@@ -441,7 +466,7 @@ local function Analyze( vEye )
 
 			// Leaving this here in case anyone needs it
 			// Do not uncomment this unless testing, as it produces a comical load lol
-			//	debugoverlay.Cross( tr.HitPos, 14, 1, ( vLight * 3 ):ToColor(), true )
+			//	debugoverlay.Cross( tr.HitPos, 14, 1, vLight:ToColor(), true )
 
 			flPasses = flPasses + 1
 
@@ -463,6 +488,8 @@ hook.Add( "Tick", "Graphics", function()
 	if !IsValid( pLocalPlayer ) then return end
 
 	pViewEntity = GetViewEntity()
+
+	pVehicle = pLocalPlayer:GetNW2Entity "GAME_pVehicle"
 
 	if RealTime() > flNextSendLuminosity then SendLuminosity() end
 
