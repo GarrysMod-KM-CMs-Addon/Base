@@ -225,7 +225,6 @@ ENT.m_sPitchPoseParameter = "flex_vert"
 ENT.m_sYawPoseParameter = "flex_horz"
 ENT.sWeaponPitchPoseParameter = "flex_vert"
 ENT.sWeaponYawPoseParameter = "flex_horz"
-ENT.flAimSpeed = 80
 function ENT:AimWeapon( vAim )
 	self.vAimingAt = vAim
 	local at = self:GetAttachment( self:LookupAttachment( self.sWeaponAttachment ) )

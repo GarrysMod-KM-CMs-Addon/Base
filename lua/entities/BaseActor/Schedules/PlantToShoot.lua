@@ -8,6 +8,8 @@ local random = math.random // random is love, random is life
 
 // TODO: Teach 'em to shoot on the move
 // TODO: Dodging in non-blocked directions
+// TODO: Teach 'em to shoot at vTarget even after they've finished one plant as suppression
+// Whether or not they should shoot is the same code as WeaponsPlatformStrut abort code
 
 local TraceLine = util.TraceLine
 local max = math.max
@@ -137,6 +139,11 @@ RegisterSchedule( "PlantToShoot", {
 	end
 } )
 
+local function LongAssShootFormulaLol( pSchedule )
+	pSchedule.flSuppressTarget = random() + random() + 30 * random() * random() * random() * random() * random()
+	pSchedule.flTargetTarget = random() + random() + 30 * random() * random() * random() * random() * random()
+end
+
 // NOTE: Your PlantThread should most likely support pSchedule.bAimOnly!
 RegisterSchedule( "PlantToShootPlant", {
 	Execute = function( self, pSchedule, MyTable )
@@ -154,7 +161,14 @@ RegisterSchedule( "PlantToShootPlant", {
 			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
 			mask = MASK_SHOT_HULL,
 			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-		} ).Hit && !pSchedule.bDodged then
+		} ).Hit && !pSchedule.bDodged && !pSchedule.bPreDodged then
+			pSchedule.bDodged = true
+
+			pSchedule.flSuppressTimer = 0
+			pSchedule.flTargetTimer = 0
+
+			LongAssShootFormulaLol( pSchedule )
+
 			Dodge( self, pSchedule, MyTable, pEnemy )
 
 			if IsValid( pEnemy ) then
@@ -162,9 +176,7 @@ RegisterSchedule( "PlantToShootPlant", {
 				MyTable.vaAimTargetBody = vEnemy
 				MyTable.vaAimTargetPose = vEnemy
 
-				if self:Visible( pEnemy ) && MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
-					return
-				end
+				if self:Visible( pEnemy ) && MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then return end
 			end
 
 			return
@@ -178,8 +190,7 @@ RegisterSchedule( "PlantToShootPlant", {
 			pSchedule.flSuppressTimer = 0
 			pSchedule.flTargetTimer = 0
 
-			pSchedule.flSuppressTarget = 30 * random() * random() * random() * random()
-			pSchedule.flTargetTarget = 30 * random() * random() * random() * random()
+			LongAssShootFormulaLol( pSchedule )
 		end
 
 		// TODO: Try to get out of shooting if we need to dodge
@@ -239,7 +250,6 @@ RegisterSchedule( "PlantToShootPlant", {
 				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
 			} ).Hit && !pSchedule.bDodged then
 				Dodge( self, pSchedule, MyTable, pEnemy )
-	
 				return
 			end
 
