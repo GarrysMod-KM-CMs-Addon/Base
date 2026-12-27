@@ -67,6 +67,8 @@ local function MustDodge( self, pEnemy, pTrueEnemy )
 	end
 end
 
+// TODO: Properly change if we can fire pActiveWeaponTemplates.Weapon dammit! xD
+
 RegisterSchedule( "PlantToShoot", {
 	Execute = function( self, pSchedule, MyTable )
 		local pEnemy = MyTable.Enemy
@@ -94,11 +96,11 @@ RegisterSchedule( "PlantToShoot", {
 				MyTable.AnnounceContact( self, MyTable )
 			end
 
-			pSchedule.flNextSpot = CurTime() + math.random() * 8
+			pSchedule.flNextSpot = CurTime() + random() * 8
 			pSchedule.bSeenEnemy = true
 		end
 
-		if pSchedule.flTimer <= 0 && MyTable.bPlantToShoot then
+		if pSchedule.flTimer <= 0 then
 			if tr.Hit then
 				local pEntity = tr.Entity
 				if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
@@ -108,11 +110,21 @@ RegisterSchedule( "PlantToShoot", {
 			else
 				MyTable.vaAimTargetBody = vEnemy
 				MyTable.vaAimTargetPose = vEnemy
-				if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
-					local pNew = MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
-					pNew.bDodged = pSchedule.bDodged
-					pNew.bSeenEnemy = pSchedule.bSeenEnemy
-					return
+
+				if MyTable.bPlantToShoot then
+					if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
+						local pNew = MyTable.SetSchedule( self, MyTable.bPlantToShoot && "PlantToShootPlant" || "PlantToShootPew", MyTable )
+						pNew.bDodged = pSchedule.bDodged
+						pNew.bSeenEnemy = pSchedule.bSeenEnemy
+						return
+					end
+				else
+					if MyTable.IsInPewDelta( self, vEnemy, MyTable ) then
+						local pNew = MyTable.SetSchedule( self, MyTable.bPlantToShoot && "PlantToShootPlant" || "PlantToShootPew", MyTable )
+						pNew.bDodged = pSchedule.bDodged
+						pNew.bSeenEnemy = pSchedule.bSeenEnemy
+						return
+					end
 				end
 			end
 		end
@@ -134,7 +146,7 @@ RegisterSchedule( "PlantToShoot", {
 				MyTable.vaAimTargetPose = vEnemy
 
 				if self:Visible( pEnemy ) && MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
-					local pNew = MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
+					local pNew = MyTable.SetSchedule( self, MyTable.bPlantToShoot && "PlantToShootPlant" || "PlantToShootPew", MyTable )
 					pNew.bDodged = pSchedule.bDodged
 					pNew.bSeenEnemy = pSchedule.bSeenEnemy
 					return
@@ -169,9 +181,154 @@ RegisterSchedule( "PlantToShoot", {
 	end
 } )
 
+RegisterSchedule( "PlantToShootPew", {
+	Execute = function( self, pSchedule, MyTable )
+		local pCoroutine = pSchedule.pCoroutine
+
+		local pEnemy = MyTable.Enemy
+		if !IsValid( pEnemy ) then
+			if !pCoroutine then MyTable.AlertGotAllEnemies( self, MyTable ) return true end
+
+			if coroutine_status( pCoroutine ) == "dead" then
+				local EDefense, flOptional = MyTable.HandleDefense( self, MyTable )
+				if EDefense >= DEF_NO_ACTION_NEEDED then
+					if EDefense == DEF_DONT_ADVANCE_TO_RANGE then
+						// TODO: Handle this, duh xD
+					else return end
+				end
+	
+				local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
+				if MyTable.bEnemyInTheFrickingWay then pNew.flTimer = ( 1 - random() * random() ) * 2 end
+				pNew.bSeenEnemy = pSchedule.bSeenEnemy
+	
+				return
+			end
+
+			assert( coroutine_resume( pCoroutine ) )
+
+			return
+		end
+
+		local pEnemy, pTrueEnemy = MyTable.SetupEnemy( self, pEnemy )
+
+		// We can do this even mid coroutine, because why not?!
+		// Well, unless we're a Combine Hunter. But those aren't in the game yet :)
+		// And, on the second thought, they actualy probably should dodge even when planted.
+
+		local bDodge = MustDodge( self, pEnemy, pTrueEnemy )
+		if !pSchedule.bDodged && !pSchedule.bPreDodged && ( bDodge || random() <= 1 / 3 && !TraceLine( {
+			start = self:EyePos(),
+			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
+			mask = MASK_SHOT_HULL,
+			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+		} ).Hit ) then
+			pSchedule.bDodged = true
+
+			Dodge( self, pSchedule, MyTable, pEnemy )
+
+			if IsValid( pEnemy ) then
+				local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+				MyTable.vaAimTargetBody = vEnemy
+				MyTable.vaAimTargetPose = vEnemy
+
+				if self:Visible( pEnemy ) && MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then return end
+			end
+
+			return
+		end
+
+		pSchedule.bPreDodged = true
+
+		if !pCoroutine then
+			local bCrouch
+
+			if pEnemy.GetShootPos && pEnemy.GetAimVector then
+				if random() < .4 then
+					bCrouch = true
+				else
+					local vShoot = pEnemy:GetShootPos()
+					local dShoot = pEnemy:GetAimVector()
+	
+					local tr = TraceLine {
+						start = vShoot,
+						endpos = vShoot + dShoot * 999999,
+						mask = MASK_SHOT_HULL,
+						filter = SimpleRelatedFilterDouble( pEnemy, pTrueEnemy )
+					}
+	
+					if !TraceLine( {
+						start = vShoot,
+						endpos = self:GetPos() + self:OBBCenter(),
+						mask = MASK_SHOT_HULL,
+						filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+					} ).Hit && ( self:NearestPoint( tr.HitPos ) - vShoot ):GetNormalized():Dot( dShoot ) > .96592582628 && tr.HitPos[ 3 ] > ( self:GetPos() + self:OBBCenter() )[ 3 ] then
+						bCrouch = random( 10 ) != 1
+					end
+				end
+			elseif random() < .4 then
+				bCrouch = true
+			end
+
+			pCoroutine = coroutine_create( bCrouch && MyTable.pActiveWeaponTemplates.Weapon.FireCrouchThread || MyTable.pActiveWeaponTemplates.Weapon.FireStandThread )
+			pSchedule.pCoroutine = pCoroutine
+			assert( coroutine_resume( pCoroutine, self, MyTable ) )
+			return
+		end
+
+		if coroutine_status( pCoroutine ) == "dead" then
+			local EDefense, flOptional = MyTable.HandleDefense( self, MyTable )
+			if EDefense >= DEF_NO_ACTION_NEEDED then
+				if EDefense == DEF_DONT_ADVANCE_TO_RANGE then
+					// TODO: Handle this, duh xD
+				else return end
+			end
+
+			if MustDodge( self, pEnemy, pTrueEnemy ) || random() <= 1 / 3 && !TraceLine( {
+				start = self:EyePos(),
+				endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
+				mask = MASK_SHOT_HULL,
+				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+			} ).Hit && !pSchedule.bDodged then
+				Dodge( self, pSchedule, MyTable, pEnemy )
+				return
+			end
+
+			local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
+			if MyTable.bEnemyInTheFrickingWay then pNew.flTimer = ( 1 - random() * random() ) * 2 end
+			pNew.bSeenEnemy = pSchedule.bSeenEnemy
+
+			return
+		end
+
+		local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+
+		local tr = TraceLine {
+			start = MyTable.GetShootPos( self ),
+			endpos = vEnemy,
+			mask = MASK_SHOT_HULL,
+			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+		}
+
+		local pEntity = tr.Entity
+		if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
+			pSchedule.bEnemyInTheFrickingWay = true
+		end
+
+		if !tr.Hit then
+			pSchedule.pTarget = pEnemy
+			pSchedule.vTarget = vEnemy
+		end
+
+		MyTable.vaAimTargetBody = pSchedule.vTarget
+		MyTable.vaAimTargetPose = pSchedule.vTarget
+
+		assert( coroutine_resume( pCoroutine ) )
+	end
+} )
+
 local function LongAssShootFormulaLol( pSchedule )
-	pSchedule.flSuppressTarget = random() + random() + 30 * random() * random() * random() * random() * random()
 	pSchedule.flTargetTarget = random() + random() + 30 * random() * random() * random() * random() * random()
+	pSchedule.flSuppressTarget = random() + random() + 30 * random() * random() * random()
 end
 
 // NOTE: Your PlantThread should most likely support pSchedule.bAimOnly!
@@ -227,17 +384,25 @@ RegisterSchedule( "PlantToShootPlant", {
 		// TODO: Try to get out of shooting if we need to dodge
 		if !pSchedule.bDone then
 			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+
 			local tr = TraceLine {
 				start = MyTable.GetShootPos( self ),
 				endpos = vEnemy,
 				mask = MASK_SHOT_HULL,
 				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
 			}
+
+			local pEntity = tr.Entity
+			if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
+				pSchedule.bEnemyInTheFrickingWay = true
+			end
+
 			if tr.Hit then
-				local pEntity = tr.Entity
-				if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
-					pSchedule.bEnemyInTheFrickingWay = true
-					pSchedule.bDone = true
+				if !pSchedule.vTarget then
+					local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
+					if MyTable.bEnemyInTheFrickingWay then pNew.flTimer = ( 1 - random() * random() ) * 2 end
+					pNew.bSeenEnemy = pSchedule.bSeenEnemy
+					return
 				end
 
 				pSchedule.pTarget = nil
@@ -249,7 +414,7 @@ RegisterSchedule( "PlantToShootPlant", {
 			else
 				pSchedule.pTarget = pEnemy
 				pSchedule.vTarget = vEnemy
-	
+
 				if pSchedule.bPlanted then
 					pSchedule.flTargetTimer = pSchedule.flTargetTimer + MyTable.m_flFrameTime
 					if pSchedule.flTargetTimer > pSchedule.flTargetTarget then pSchedule.bDone = true end

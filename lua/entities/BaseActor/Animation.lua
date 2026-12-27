@@ -185,14 +185,12 @@ end
 local Lerp = Lerp
 local min = min
 
-ENT.flAnimationSystemStopFor = 0
-
 ENT.flAnimationLerpSpeed = 5
 
 function ENT:AnimationSystemTick( MyTable )
 	MyTable = MyTable || CEntity_GetTable( self )
 
-	if CurTime() <= MyTable.flAnimationSystemStopFor then return end
+	if MyTable.m_bAnimationSystemHalt then MyTable.m_bAnimationSystemHalt = nil return end
 
 	local tPromote, tInstant, tSequences = MyTable.tPromoteSequences, MyTable.tInstantlyPromote, MyTable.tSequences
 
@@ -321,6 +319,8 @@ function ENT:AnimationSystemTick( MyTable )
 end
 
 function ENT:AnimationSystemHalt( MyTable )
+	MyTable.m_bAnimationSystemHalt = true
+
 	for seq, lay in pairs( ( MyTable || CEntity_GetTable( self ) ).tSequences ) do
 		local s = self:LookupSequence( seq )
 		if self:GetLayerSequence( lay ) != s then self:SetLayerSequence( lay, s ) end

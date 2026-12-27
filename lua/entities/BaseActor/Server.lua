@@ -364,6 +364,8 @@ local FL_OBJECT = FL_OBJECT
 local MASK_PLAYERSOLID = MASK_PLAYERSOLID
 
 function ENT:Initialize()
+	self.vAimVelocity = Vector()
+
 	self:AddFlags( FL_OBJECT )
 
 	self:SetSolidMask( MASK_PLAYERSOLID )
@@ -435,22 +437,71 @@ ENT.m_sPitchPoseParameter = "aim_pitch"
 ENT.m_sYawPoseParameter = "aim_yaw"
 
 ENT.flYawVelocity = 0
-ENT.vAimVelocity = Vector()
+//	ENT.vAimVelocity = Vector()
 
-ENT.flAimStiffness = 80
-ENT.flAimDamping = 16
+ENT.flAimStiffness = 140
+ENT.flAimDamping = 2 * ENT.flAimStiffness ^ .5 // Find perfect
 
-ENT.flBodyStiffness = 14
-ENT.flBodyDamping = 8
+ENT.flBodyStiffness = 30
+ENT.flBodyDamping = 2 * ENT.flBodyStiffness ^ .5 // Find perfect
 
-ENT.m_flLastHandleTurningCall = 0
+local math_sqrt = math.sqrt
+local math_sin = math.sin
+local math_cos = math.cos
+
+local function SolveSpringAxis( flOffset, flVel, flStiffness, flDamping, flDt )
+	local flOmega = math_sqrt( flStiffness )
+	local flDampRatio = flDamping / ( 2 * flOmega )
+
+	if flDampRatio < 1 then
+		local flOmegaD = flOmega * math_sqrt( 1 - flDampRatio * flDampRatio )
+		local flExp = math_exp( -flDampRatio * flOmega * flDt )
+		local flCos = math_cos( flOmegaD * flDt )
+		local flSin = math_sin( flOmegaD * flDt )
+
+		local flC1 = flOffset
+		local flC2 = ( flVel + flDampRatio * flOmega * flOffset ) / flOmegaD
+
+		local flNewOffset = flExp * ( flC1 * flCos + flC2 * flSin )
+		local flNewVel = flExp * ( ( flC2 * flOmegaD - flC1 * flDampRatio * flOmega ) * flCos - ( flC1 * flOmegaD + flC2 * flDampRatio * flOmega ) * flSin )
+		return flNewOffset, flNewVel
+
+	elseif flDampRatio == 1 then
+		local flExp = math_exp( -flOmega * flDt )
+		local flC1 = flOffset
+		local flC2 = flVel + flOmega * flOffset
+
+		local flNewOffset = flExp * ( flC1 + flC2 * flDt )
+		local flNewVel = flExp * ( flC2 - flOmega * ( flC1 + flC2 * flDt ) )
+		return flNewOffset, flNewVel
+
+	else
+		local flS = math_sqrt( flDampRatio * flDampRatio - 1 )
+		local flR1 = -flOmega * ( flDampRatio - flS )
+		local flR2 = -flOmega * ( flDampRatio + flS )
+
+		local flC2 = ( flVel - flR1 * flOffset ) / ( flR2 - flR1 )
+		local flC1 = flOffset - flC2
+
+		local flExp1 = math_exp( flR1 * flDt )
+		local flExp2 = math_exp( flR2 * flDt )
+
+		local flNewOffset = flC1 * flExp1 + flC2 * flExp2
+		local flNewVel = flC1 * flR1 * flExp1 + flC2 * flR2 * flExp2
+		return flNewOffset, flNewVel
+	end
+end
 
 // Will smoothly slow down respective axes if vaAimTargetBody/vaAimTargetPose are unset.
 // This is handy when playing sequences with root motion and wanting to move the head only.
 function ENT:HandleTurning( MyTable )
-	local flFrameTime = CurTime() - MyTable.m_flLastHandleTurningCall
+	local flFrameTime = CurTime() - ( MyTable.m_flLastHandleTurningCall || CurTime() )
 
 	MyTable.m_flLastHandleTurningCall = CurTime()
+
+	local vAimVelocity = MyTable.vAimVelocity
+
+	if !vAimVelocity then return flFrameTime end
 
 	local Angles = CEntity_GetAngles( self )
 	local aAim = Angle( Angles )
@@ -461,8 +512,6 @@ function ENT:HandleTurning( MyTable )
 		if isangle( v ) then aDesAim = v
 		else aDesAim = ( v - MyTable.GetShootPos( self, MyTable ) ):Angle() end
 	else aDesAim = Angles end
-
-	local vAimVelocity = MyTable.vAimVelocity
 
 	local sPitch = MyTable.m_sPitchPoseParameter
 	local sYaw = MyTable.m_sYawPoseParameter
@@ -476,19 +525,15 @@ function ENT:HandleTurning( MyTable )
 	local flAimDampingThisTick = MyTable.flOverrideAimDampingThisTick || MyTable.flAimDamping
 	MyTable.flOverrideAimDampingThisTick = nil
 
-	vAimVelocity:Add( Vector(
-		math_AngleDifference( aDesAim[ 1 ], Angles[ 1 ] + flPitch ),
-		math_AngleDifference( aDesAim[ 2 ], Angles[ 2 ] + flYaw )
-	) * flAimStiffnessThisTick * flFrameTime )
-	vAimVelocity:Mul( math_exp( -flAimDampingThisTick * flFrameTime ) )
-
-	MyTable.vAimVelocity = vAimVelocity
-
-	flPitch = flPitch + ( vAimVelocity[ 1 ] * flFrameTime )
+	local flPitchOffset = math_AngleDifference( Angles[ 1 ] + flPitch, aDesAim[ 1 ] )
+	flPitchOffset, vAimVelocity[ 1 ] = SolveSpringAxis( flPitchOffset, vAimVelocity[ 1 ], flAimStiffnessThisTick, flAimDampingThisTick, flFrameTime )
+	flPitch = math_AngleDifference( aDesAim[ 1 ] + flPitchOffset, Angles[ 1 ] )
 	CEntity_SetPoseParameter( self, sPitch, flPitch )
 	aAim[ 1 ] = aAim[ 1 ] + flPitch
 
-	flYaw = flYaw + ( vAimVelocity[ 2 ] * flFrameTime )
+	local flYawOffset = math_AngleDifference( Angles[ 2 ] + flYaw, aDesAim[ 2 ] )
+	flYawOffset, vAimVelocity[ 2 ] = SolveSpringAxis( flYawOffset, vAimVelocity[ 2 ], flAimStiffnessThisTick, flAimDampingThisTick, flFrameTime )
+	flYaw = math_AngleDifference( aDesAim[ 2 ] + flYawOffset, Angles[ 2 ] )
 	CEntity_SetPoseParameter( self, sYaw, flYaw )
 	aAim[ 2 ] = aAim[ 2 ] + flYaw
 
@@ -508,14 +553,18 @@ function ENT:HandleTurning( MyTable )
 	local flBodyDampingThisTick = MyTable.flOverrideBodyDampingThisTick || MyTable.flBodyDamping
 	MyTable.flOverrideBodyDampingThisTick = nil
 
-	flYawVelocity = ( flYawVelocity + math_AngleDifference( v:Angle()[ 2 ], Angles[ 2 ] ) * flBodyStiffnessThisTick * flFrameTime ) * math_exp( -flBodyDampingThisTick * flFrameTime )
+	local flDesiredBodyYaw = v:Angle()[ 2 ]
+	local flBodyOffset = math_AngleDifference( Angles[ 2 ], flDesiredBodyYaw )
+	local flNewBodyOffset
+	flNewBodyOffset, flYawVelocity = SolveSpringAxis( flBodyOffset, flYawVelocity, flBodyStiffnessThisTick, flBodyDampingThisTick, flFrameTime )
 
 	MyTable.flYawVelocity = flYawVelocity
 
+	local flYawDeltaThisTick = math_AngleDifference( flDesiredBodyYaw + flNewBodyOffset, Angles[ 2 ] )
 	local pLocomotion = MyTable.loco
-	pLocomotion:SetMaxYawRate( math_abs( MyTable.flYawVelocity ) )
+	pLocomotion:SetMaxYawRate( flFrameTime > 0 && math_abs( flYawDeltaThisTick / flFrameTime ) || 0 )
 
-	v = CEntity_GetPos( self ) + Angle( 0, Angles[ 2 ] + math.Clamp( MyTable.flYawVelocity * flFrameTime, -90, 90 ), 0 ):Forward() * 128
+	v = CEntity_GetPos( self ) + Angle( 0, Angles[ 2 ] + math_Clamp( flYawDeltaThisTick, -90, 90 ), 0 ):Forward() * 128
 
 	pLocomotion.FaceTowards( pLocomotion, v )
 
