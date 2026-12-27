@@ -12,7 +12,6 @@ local CEntity_EmitSound = CEntity.EmitSound
 local math_sin = math.sin
 local math_cos = math.cos
 local math_sqrt = math.sqrt
-local math_pi = math.pi
 local math_min = math.min
 local math_max = math.max
 local Rand = math.Rand
@@ -37,7 +36,7 @@ local trReverb = {
 local REVERB_SAMPLES = 24
 local REVERB_MAX_DIST = 4096
 local REVERB_SKY_DIST = 8192
-local GOLDEN_ANGLE = math_pi * ( 3 - math_sqrt( 5 ) )
+local GOLDEN_ANGLE = math.pi * ( 3 - math_sqrt( 5 ) )
 
 // Precompute unit sphere directions once at load time (zero runtime trig)
 local tSampleDirs = {}
@@ -54,7 +53,7 @@ for i = 0, REVERB_SAMPLES - 1 do
 end
 
 // Sphere volume constant: (4/3) * pi
-local SPHERE_VOLUME_FACTOR = ( 4 / 3 ) * math_pi
+local SPHERE_VOLUME_FACTOR = ( 4 / 3 ) * math.pi
 
 function WeaponReverbIsOutside( vShoot, flRoomScale )
 	trReverb.start = vShoot
@@ -125,7 +124,7 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 	local dShoot = TEMPLATE.BarrelDirection( pEntity )
 	local vShoot = TEMPLATE.BarrelVector( pEntity )
 
-	if !TEMPLATE.DoMuzzleFlash || TEMPLATE.DoMuzzleFlash() then
+	if !TEMPLATE.MuzzleFlashCondition || TEMPLATE.MuzzleFlashCondition() then
 		local pEffectData = EffectData()
 
 		pEffectData:SetEntity( pEntity )
