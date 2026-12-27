@@ -78,16 +78,27 @@ RegisterSchedule( "PlantToShoot", {
 
 		pSchedule.flTimer = max( 0, pSchedule.flTimer - MyTable.m_flFrameTime )
 
+		local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
+
+		local tr = TraceLine {
+			start = MyTable.GetShootPos( self ),
+			endpos = vEnemy,
+			mask = MASK_SHOT_HULL,
+			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
+		}
+
+		if tr.Hit then
+			pSchedule.bSeenEnemy = nil
+		else
+			if !pSchedule.bSeenEnemy && CurTime() > ( pSchedule.flNextSpot || 0 ) then
+				MyTable.AnnounceContact( self, MyTable )
+			end
+
+			pSchedule.flNextSpot = CurTime() + math.random() * 8
+			pSchedule.bSeenEnemy = true
+		end
+
 		if pSchedule.flTimer <= 0 && MyTable.bPlantToShoot then
-			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
-
-			local tr = TraceLine {
-				start = MyTable.GetShootPos( self ),
-				endpos = vEnemy,
-				mask = MASK_SHOT_HULL,
-				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-			}
-
 			if tr.Hit then
 				local pEntity = tr.Entity
 				if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
@@ -98,19 +109,23 @@ RegisterSchedule( "PlantToShoot", {
 				MyTable.vaAimTargetBody = vEnemy
 				MyTable.vaAimTargetPose = vEnemy
 				if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
-					MyTable.SetSchedule( self, "PlantToShootPlant", MyTable ).bDodged = pSchedule.bDodged
+					local pNew = MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
+					pNew.bDodged = pSchedule.bDodged
+					pNew.bSeenEnemy = pSchedule.bSeenEnemy
 					return
 				end
 			end
 		end
 
 		local bDodge = MustDodge( self, pEnemy, pTrueEnemy )
-		if bDodge || bDodge == false && random() <= 1.5 * MyTable.m_flFrameTime || random() <= .1 * MyTable.m_flFrameTime && !TraceLine( {
+		if bDodge && random() <= 5 * MyTable.m_flFrameTime || bDodge == false && !pSchedule.bDodged && random() <= 1 * MyTable.m_flFrameTime || random() <= .1 * MyTable.m_flFrameTime && !TraceLine( {
 			start = self:EyePos(),
 			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
 			mask = MASK_SHOT_HULL,
 			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
 		} ).Hit then
+			pSchedule.bDodged = true
+
 			Dodge( self, pSchedule, MyTable, pEnemy )
 
 			if IsValid( pEnemy ) then
@@ -119,7 +134,9 @@ RegisterSchedule( "PlantToShoot", {
 				MyTable.vaAimTargetPose = vEnemy
 
 				if self:Visible( pEnemy ) && MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
-					MyTable.SetSchedule( self, "PlantToShootPlant", MyTable ).bDodged = pSchedule.bDodged
+					local pNew = MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
+					pNew.bDodged = pSchedule.bDodged
+					pNew.bSeenEnemy = pSchedule.bSeenEnemy
 					return
 				end
 			end
@@ -170,12 +187,12 @@ RegisterSchedule( "PlantToShootPlant", {
 		// And, on the second thought, they actualy probably should dodge even when planted.
 
 		local bDodge = MustDodge( self, pEnemy, pTrueEnemy )
-		if bDodge || bDodge == false && random() <= 1.5 * MyTable.m_flFrameTime || random() <= 1 / 3 && !TraceLine( {
+		if bDodge && ( !pSchedule.bPlanted || random() <= 5 * MyTable.m_flFrameTime ) || bDodge == false && !pSchedule.bDodged && random() <= 1 * MyTable.m_flFrameTime || random() <= 1 / 3 && !pSchedule.bDodged && !pSchedule.bPreDodged && !TraceLine( {
 			start = self:EyePos(),
 			endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
 			mask = MASK_SHOT_HULL,
 			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-		} ).Hit && !pSchedule.bDodged && !pSchedule.bPreDodged then
+		} ).Hit then
 			pSchedule.bDodged = true
 
 			pSchedule.flSuppressTimer = 0
@@ -256,7 +273,7 @@ RegisterSchedule( "PlantToShootPlant", {
 					// TODO: Handle this, duh xD
 				else return end
 			end
-	
+
 			if MustDodge( self, pEnemy, pTrueEnemy ) || random() <= 1 / 3 && !TraceLine( {
 				start = self:EyePos(),
 				endpos = pEnemy:GetPos() + pEnemy:OBBCenter(),
@@ -269,6 +286,7 @@ RegisterSchedule( "PlantToShootPlant", {
 
 			local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
 			if MyTable.bEnemyInTheFrickingWay then pNew.flTimer = ( 1 - random() * random() ) * 2 end
+			pNew.bSeenEnemy = pSchedule.bSeenEnemy
 
 			return
 		end

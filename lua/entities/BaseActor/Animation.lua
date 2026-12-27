@@ -232,7 +232,6 @@ function ENT:AnimationSystemTick( MyTable )
 	local tLastSequenceData = MyTable.tLastSequenceData
 
 	local flTotalWeight = 0
-	local iActivePromotes = table.Count( tPromote ) + table.Count( tInstant )
 
 	local flSpeed = MyTable.flAnimationLerpSpeed
 
@@ -246,22 +245,32 @@ function ENT:AnimationSystemTick( MyTable )
 		local tSequenceData = tLastSequenceData[ sSequence ]
 
 		if tInstant[ sSequence ] then
-			bReached = true
 			self:SetLayerPlaybackRate( iLayer, tSequenceData[ 1 ] )
+
 			local flTarget = tSequenceData[ 2 ]
-			tSequenceData[ 4 ] = ( iActivePromotes == 1 && flTarget > 0.01 ) && ( 1 / flTarget ) || 1
+			if flTarget > 0 then tSequenceData[ 4 ] = 1 / flTarget
+			else tSequenceData[ 4 ] = 1 end
+
 			flWeight = flTarget
+
 			self:SetLayerWeight( iLayer, flWeight )
+
+			bReached = true
 		elseif tPromote[ sSequence ] then
 			self:SetLayerPlaybackRate( iLayer, tSequenceData[ 1 ] )
+
 			local flTarget = tSequenceData[ 2 ]
-			tSequenceData[ 4 ] = ( iActivePromotes == 1 && flTarget > 0.01 ) && ( 1 / flTarget ) || 1
+			if flTarget > 0 then tSequenceData[ 4 ] = 1 / flTarget
+			else tSequenceData[ 4 ] = 1 end
+
 			flWeight = Lerp( FRILerpRate( tSequenceData[ 5 ] || flSpeed, flFrameTime ), flWeight, flTarget )
+
 			self:SetLayerWeight( iLayer, flWeight )
+
 			if flWeight >= ( flTarget - .05 ) then bReached = true end
 		end
 
-		flTotalWeight = flTotalWeight + self:GetLayerWeight( iLayer )
+		flTotalWeight = flTotalWeight + flWeight
 	end
 
 	for sSequence, iLayer in pairs( tSequences ) do
@@ -270,10 +279,8 @@ function ENT:AnimationSystemTick( MyTable )
 		local flCycle = self:GetLayerCycle( iLayer )
 		local flLastCycle = tCurrentSequenceEvents[ sSequence ] || 0
 
-		local flWeight = 0
-		if flTotalWeight > 0 then
-			flWeight = min( 1, ( self:GetLayerWeight( iLayer ) * ( tSequenceData[ 4 ] || 1 ) ) / flTotalWeight )
-		end
+		local flWeight = 1
+		if flTotalWeight > 0 then flWeight = min( 1, ( self:GetLayerWeight( iLayer ) * ( tSequenceData[ 4 ] || 1 ) ) / flTotalWeight ) end
 
 		tSequenceData[ 3 ]( self, MyTable, flWeight, iLayer, flLastCycle, flCycle )
 
@@ -384,7 +391,7 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 			local aAngles = self:GetAngles()
 			vResult:Rotate( aAngles )
 			flSequenceSpeed = flSequenceSpeed * vResult:GetNormalized():Dot( aNavigation:Forward() )
-		elseif EManipulate == MOVEMANIP_FORWARD then // TODO: Snaps around for some reason
+		elseif EManipulate == MOVEMANIP_FORWARD then
 			local _, vResult = self:GetSequenceMovement( iSequence, 0, 1 )
 			local aAngles = self:GetAngles()
 			vResult:Rotate( aAngles )

@@ -437,8 +437,8 @@ ENT.m_sYawPoseParameter = "aim_yaw"
 ENT.flYawVelocity = 0
 ENT.vAimVelocity = Vector()
 
-ENT.flAimStiffness = 64
-ENT.flAimDamping = 8
+ENT.flAimStiffness = 80
+ENT.flAimDamping = 16
 
 ENT.flBodyStiffness = 14
 ENT.flBodyDamping = 8
