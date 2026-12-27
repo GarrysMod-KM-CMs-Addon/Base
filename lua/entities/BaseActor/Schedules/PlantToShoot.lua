@@ -255,19 +255,17 @@ RegisterSchedule( "PlantToShootPew", {
 						mask = MASK_SHOT_HULL,
 						filter = SimpleRelatedFilterDouble( pEnemy, pTrueEnemy )
 					}
-	
+
 					if !TraceLine( {
 						start = vShoot,
 						endpos = self:GetPos() + self:OBBCenter(),
 						mask = MASK_SHOT_HULL,
 						filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-					} ).Hit && ( self:NearestPoint( tr.HitPos ) - vShoot ):GetNormalized():Dot( dShoot ) > .96592582628 && tr.HitPos[ 3 ] > ( self:GetPos() + self:OBBCenter() )[ 3 ] then
-						bCrouch = random( 10 ) != 1
+					} ).Hit && ( tr.Entity == self || ( self:NearestPoint( tr.HitPos ) - vShoot ):GetNormalized():Dot( dShoot ) > .99619469809 ) && tr.HitPos[ 3 ] > ( self:GetPos() + self:GetUp() * ( MyTable.vHullMaxs[ 3 ] * .75 ) )[ 3 ] then
+						bCrouch = random() < .9
 					end
 				end
-			elseif random() < .4 then
-				bCrouch = true
-			end
+			elseif random() < .4 then bCrouch = true end
 
 			pCoroutine = coroutine_create( bCrouch && MyTable.pActiveWeaponTemplates.Weapon.FireCrouchThread || MyTable.pActiveWeaponTemplates.Weapon.FireStandThread )
 			pSchedule.pCoroutine = pCoroutine
