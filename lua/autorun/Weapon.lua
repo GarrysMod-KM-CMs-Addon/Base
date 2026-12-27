@@ -148,11 +148,18 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 		dShoot = ( aShoot:Forward() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * ( TEMPLATE.SpreadX && TEMPLATE.SpreadX() || 0 ) * aShoot:Right() + ( Rand( -.5, .5 ) + Rand( -.5, .5 ) ) * ( TEMPLATE.SpreadY && TEMPLATE.SpreadY() || 0 ) * aShoot:Up() ):GetNormalized()
 		aShoot = dShoot:Angle()
 
-		local pShell = ents_Create( sProjectile )
-		pShell:SetPos( vShoot )
-		pShell:SetAngles( aShoot )
-		pShell:SetOwner( pEntity )
-		pShell:Spawn()
+		local pProjectile = ents_Create( sProjectile )
+		pProjectile:SetPos( vShoot )
+		pProjectile:SetAngles( aShoot )
+		pProjectile:SetOwner( pEntity )
+		pProjectile:Spawn()
+
+		// FUTURE: This is supposed to be LAUNCH speed... but... what projectiles don't launch with it? xD
+		local flLaunchSpeed = pProjectile.ROCKET_flSpeed
+		if flLaunchSpeed then
+			local pPhys = pProjectile:GetPhysicsObject()
+			if IsValid( pPhys ) then pPhys:SetVelocity( pProjectile:GetForward() * flLaunchSpeed ) end
+		end
 
 		local tColor = TEMPLATE.LightColor && TEMPLATE.LightColor()
 		if tColor && tColor != true then
@@ -173,6 +180,9 @@ function FireWeapon( pEntity, sTemplate, TEMPLATE )
 		pBullet.Attacker = pEntity
 		pBullet.Src = vShoot
 		pBullet.Dir = dShoot
+		// FUTURE: Support this for projectiles? But... why would anyone gaf?
+		// And if we're launching multiple, we'll prolly just make spreadshot API, no?
+		pBullet.Num = TEMPLATE.Num && TEMPLATE.Num() || 1
 		pBullet.Damage = TEMPLATE.Damage && TEMPLATE.Damage() || 0
 
 		if TEMPLATE.LightColor then pEntity.GAME_pFireBulletsOverrideLightColor = TEMPLATE.LightColor() end

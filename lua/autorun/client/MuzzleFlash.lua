@@ -99,7 +99,9 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 		local vForward = aAngles:Forward()
 		local vRight = aAngles:Right()
 		local vUp = aAngles:Up()
-	
+
+		local flR, flG, flB = FLASH.flRed || 255, FLASH.flGreen || 180, FLASH.flBlue || 120
+
 		for i = 1, 24 do
 			local pPart = pEmitter:Add( "effects/muzzleflash" .. math_random( 1, 4 ), fGetPos() )
 	
@@ -116,7 +118,7 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 			pPart:SetEndSize( math_Rand( 16, 20 ) * flScale )
 			pPart:SetRoll( math_Rand( 180, 480 ) )
 			pPart:SetRollDelta( math_Rand( -1, 1 ) )
-			pPart:SetColor( 255, 180, 120 )
+			pPart:SetColor( flR, flG, flB )
 			pPart:SetAirResistance( 140 )
 	
 			pPart:SetNextThink( CurTime() )
@@ -147,7 +149,7 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 			pPart:SetEndSize( math_Rand( 16, 20 ) * flScale )
 			pPart:SetRoll( math_Rand( 180, 480 ) )
 			pPart:SetRollDelta( math_Rand( -1, 1 ) )
-			pPart:SetColor( 255, 180, 120 )
+			pPart:SetColor( flR, flG, flB )
 			pPart:SetAirResistance( 140 )
 	
 			pPart:SetNextThink( CurTime() )
@@ -178,7 +180,7 @@ function CREATE_GENERIC_MUZZLEFLASH( EFFECT, FLASH )
 			pPart:SetEndSize( 0 )
 			pPart:SetRoll( math_Rand( 180, 480 ) )
 			pPart:SetRollDelta( math_Rand( -3, 3 ) )
-			pPart:SetColor( 255, 180, 120 )
+			pPart:SetColor( flR, flG, flB )
 			pPart:SetAirResistance( 140 )
 		
 			pPart:SetNextThink( CurTime() )

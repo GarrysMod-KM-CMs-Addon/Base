@@ -137,6 +137,8 @@ local function CalcParallaxAimAngle( vBonePos, vTargetPos, vOffset )
 	return aBase
 end
 
+// TODOTODO: This is not the "proper" perfect frame independent implementation!
+
 function RotateBone( self, flFrameTime, pData, MyTable )
 	local iBoneID = self:LookupBone( pData.sBone )
 	local aBoneAngles = MyTable[ pData.sAngles ]
