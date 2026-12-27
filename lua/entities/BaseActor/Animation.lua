@@ -390,12 +390,16 @@ function ENT:DoRootMotion( sSequence, flSpeed, bInstant, MyTable, flCrouchTarget
 			local _, vResult = self:GetSequenceMovement( iSequence, 0, 1 )
 			local aAngles = self:GetAngles()
 			vResult:Rotate( aAngles )
-			flSequenceSpeed = flSequenceSpeed * vResult:GetNormalized():Dot( aNavigation:Forward() )
+			local flDot = vResult:GetNormalized():Dot( aNavigation:Forward() )
+			flSequenceSpeed = flSequenceSpeed * flDot
+			flSequenceWeight = math.abs( flDot )
 		elseif EManipulate == MOVEMANIP_FORWARD then
 			local _, vResult = self:GetSequenceMovement( iSequence, 0, 1 )
 			local aAngles = self:GetAngles()
 			vResult:Rotate( aAngles )
-			flSequenceWeight = math.Clamp( vResult:GetNormalized():Dot( aNavigation:Forward() ), 0, 1 )
+			local flMult = math.Clamp( vResult:GetNormalized():Dot( aNavigation:Forward() ), 0, 1 )
+			flSequenceSpeed = flSequenceSpeed * flMult
+			flSequenceWeight = flMult
 		end
 	end
 

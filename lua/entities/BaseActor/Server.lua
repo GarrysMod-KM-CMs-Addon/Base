@@ -17,6 +17,10 @@ include "Sentence.lua"
 include "Skill.lua"
 include "Defense.lua"
 
+// Register this so self.WEAPON_STANCE == WEAPON_STANCE_PASSIVE checks pass
+// in entities that use them, even if they can't use weapons
+ENT.WEAPON_STANCE = WEAPON_STANCE_PASSIVE
+
 function ENT:RangeAttack()
 	if self.bHoldFire then return end
 
