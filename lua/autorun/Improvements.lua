@@ -348,7 +348,7 @@ HUMAN_WALK_SPEED = 70
 
 HUMAN_JUMP_HEIGHT = 56
 
-UNIVERSAL_FOV = 40
+UNIVERSAL_FOV = 37
 
 // At the hip facing leftwards (rifles) or at the hand (pistols)
 WEAPON_STANCE_PASSIVE = 0

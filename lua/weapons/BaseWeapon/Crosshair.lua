@@ -282,6 +282,7 @@ sound.Add {
 		"Aim/Pistol/5.wav",
 	}
 }
+
 sound.Add {
 	name = "BaseWeapon_Aim_SubmachineGun",
 	channel = CHAN_STATIC,
@@ -293,6 +294,7 @@ sound.Add {
 		"Aim/SubmachineGun/5.wav",
 	}
 }
+
 sound.Add {
 	name = "BaseWeapon_Aim_Rifle",
 	channel = CHAN_STATIC,
