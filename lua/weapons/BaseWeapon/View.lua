@@ -475,7 +475,7 @@ local flRecoilResetSpeed = 1
 local tApplyRecoil = {
 	[ WPN_RIFLE ] = function( MyTable, flFrameTime, flAimMultiplier, ply, pos, ang )
 		for _, tAnimation in ipairs( MyTable.tShootAnimations ) do
-			vRecoilKickTarget[ 1 ] = -Rand( .5, 1 ) ^ .5
+			vRecoilKickTarget[ 1 ] = -( Rand( .5, 1 ) ^ .15 )
 
 			vRecoilVectorTarget[ 2 ] = Rand( -1, 1 )
 			vRecoilVectorTarget[ 3 ] = Rand( -1, 1 )
@@ -500,12 +500,12 @@ local tApplyRecoil = {
 		pRecoilVectorSpring.SetTarget( vRecoilVectorTarget[ 1 ], vRecoilVectorTarget[ 2 ], vRecoilVectorTarget[ 3 ] )
 		pRecoilVectorSpring.Decay( flFrameTime )
 
-		vRecoilKickTarget[ 1 ] = math_Approach( vRecoilKickTarget[ 1 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * 1.5 * flFrameTime )
-		vRecoilKickTarget[ 2 ] = math_Approach( vRecoilKickTarget[ 2 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * 1.5 * flFrameTime )
-		vRecoilKickTarget[ 3 ] = math_Approach( vRecoilKickTarget[ 3 ], 0, flRecoilResetSpeed / MyTable.Primary_flDelay * 1.5 * flFrameTime )
+		vRecoilKickTarget[ 1 ] = math_Approach( vRecoilKickTarget[ 1 ], 0, flFrameTime / MyTable.Primary_flDelay )
+		vRecoilKickTarget[ 2 ] = math_Approach( vRecoilKickTarget[ 2 ], 0, flFrameTime / MyTable.Primary_flDelay )
+		vRecoilKickTarget[ 3 ] = math_Approach( vRecoilKickTarget[ 3 ], 0, flFrameTime / MyTable.Primary_flDelay )
 
 		pRecoilKickSpring.SetStiffness( Lerp( flAimMultiplier, 240, 120 ) )
-		pRecoilKickSpring.SetDamping( Lerp( flAimMultiplier, 4, 3 ) )
+		pRecoilKickSpring.SetDamping( 8 )
 		pRecoilKickSpring.SetTarget( vRecoilKickTarget[ 1 ], vRecoilKickTarget[ 2 ], vRecoilKickTarget[ 3 ] )
 		pRecoilKickSpring.Decay( flFrameTime )
 
@@ -801,6 +801,8 @@ local function DoViewSprings( pos, ang, flFrameTime )
 	pos:Add( vFinalRatherQuick[ 3 ] * ang:Up() )
 end
 
+local tan, atan, rad, deg = math.tan, math.atan, math.rad, math.deg
+
 function SWEP:CalcViewModelView( _, pos, ang )
 	SPRING_STIFFNESS_CURRENT = 400
 	SPRING_DAMPING_CURRENT = -30
@@ -812,14 +814,15 @@ function SWEP:CalcViewModelView( _, pos, ang )
 	local MyTable = CEntity_GetTable( self )
 	local ply = LocalPlayer()
 
-	MyTable.ViewModelFOV = MyTable.flViewModelFoV * ( ply:GetInfoNum( "fov_desired", 75 ) / MyTable.flFoV )
+	local flFoVScale = ( tan( rad( MyTable.flViewModelFoV * .5 ) ) / tan( rad( MyTable.flFoV * .5 ) ) ) * tan( rad( ply:GetInfoNum( "fov_desired", UNIVERSAL_FOV ) * .5 ) )
+	MyTable.ViewModelFOV = deg( atan( flFoVScale ) ) * 2
 
 	vBezier, vBezierAngle = Vector(), Vector()
 	vTargetRatherQuick, vTargetRatherQuickAngle = Vector(), Vector()
 
 	MyTable.flBobScale = math_Remap( math_Clamp( ply:Health() / ply:GetMaxHealth(), 0, 1 ), 0, 1, 1.25, 1 )
 
-	local flScale = MyTable.flFoV / ply:GetInfoNum( "fov_desired", UNIVERSAL_FOV ) * ( MyTable.vViewModelAim && ( 1 - MyTable.flAimMultiplier ) || 0 )
+	local flScale = ( tan( rad( MyTable.flViewModelFoV * .5 ) ) / tan( rad( ply:GetInfoNum( "fov_desired", UNIVERSAL_FOV ) * .5 ) ) )
 	ang[ 1 ] = ang[ 1 ] + math_AngleDifference( ang[ 1 ], aLastView[ 1 ] ) * flScale
 	ang[ 2 ] = ang[ 2 ] + math_AngleDifference( ang[ 2 ], aLastView[ 2 ] ) * flScale
 	ang[ 3 ] = ang[ 3 ] + math_AngleDifference( ang[ 3 ], aLastView[ 3 ] ) * flScale

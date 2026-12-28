@@ -16,7 +16,7 @@ local util_TraceLine = util.TraceLine
 local cThirdPerson = GetConVar "bThirdPerson"
 local ScrW, ScrH = ScrW, ScrH
 
-SWEP.flCrosshairInAccuracy = 0
+SWEP.flCrosshairInaccuracy = 0
 SWEP.Primary_flSpreadX = 0
 SWEP.Primary_flSpreadY = 0
 
@@ -46,7 +46,7 @@ function SWEP:GatherCrosshairSpread( MyTable, bForceIdentical )
 	if v then flSpreadX = v end
 	local v = MyTable.Primary_flSpreadY
 	if v then flSpreadY = v end
-	local flInaccuracy = MyTable.flCrosshairInAccuracy * ( MyTable.vViewModelAim && MyTable.flAimMultiplier || 1 )
+	local flInaccuracy = MyTable.flCrosshairInaccuracy * ( MyTable.vViewModelAim && MyTable.flAimMultiplier || 1 )
 	if MyTable.bCrosshairSizeIdentical || bForceIdentical then
 		local v = math_max( flSpreadX || flSpreadY, flSpreadY || flSpreadX ) + flInaccuracy
 		return v, v
@@ -467,17 +467,17 @@ function SWEP:DrawHUD()
 	end
 
 	local flAimMultiplier = MyTable.flAimMultiplier
-	local flGapPart = Lerp( FRILerpRate( 20, flFrameTime ), MyTable.flCrosshairInAccuracyGapPart, math.Clamp( ply:GetVelocity():Length() / ply:GetWalkSpeed() * 1 / 30, 0, 1 / 30 ) )
+	local flGapPart = Lerp( FRILerpRate( 20, flFrameTime ), MyTable.flCrosshairInAccuracyGapPart, math.Clamp( ply:GetVelocity():Length() / ply:GetWalkSpeed() * 1 / 40, 0, 1 / 40 ) )
 	MyTable.flCrosshairInAccuracyGapPart = flGapPart
 
 	local flRecoilPart = Lerp(
 		FRILerpRate( flDelay * 2000, flFrameTime ),
 		MyTable.flCrosshairInAccuracyRecoilPart,
-		MyTable.flCurrentRecoilForGap * .05 / ( MyTable.Primary_flDelay + ( MyTable.Primary.Automatic && 0 || .1 ) ) / min( 20, self:GetMaxClip1() * ( 2 / 3 ) ) * ( MyTable.Primary.Automatic && 1 || .3 )
+		MyTable.flCurrentRecoilForGap * ( 1 / 20 ) / ( MyTable.Primary_flDelay + ( MyTable.Primary.Automatic && 0 || .1 ) ) / min( 20, self:GetMaxClip1() * ( 2 / 3 ) ) * ( MyTable.Primary.Automatic && 1 || .3 )
 	)
 
 	MyTable.flCrosshairInAccuracyRecoilPart = flRecoilPart
-	MyTable.flCrosshairInAccuracy = flGapPart + flRecoilPart + ( MyTable.Crosshair == "Sniper" && 1 / 15 || ( 1 / 30 ) )
+	MyTable.flCrosshairInaccuracy = flGapPart + flRecoilPart + ( MyTable.Crosshair == "Sniper" && 1 / 20 || ( 1 / 40 ) )
 
 	if MyTable.sAimSound && MyTable.vViewModelAim then
 		if MyTable.bAiming then
@@ -509,7 +509,7 @@ function SWEP:DrawHUD()
 		if MyTable.WPN_SHOOT == WPN_SHOTGUN || cvars.Bool "bAllowThirdPerson" && cThirdPerson:GetBool() && flAimMultiplier <= .5 && MyTable.bDontDrawCrosshairDuringZoom && MyTable.vViewModelAim then
 			MyTable.flCrosshairAlpha = Lerp( FRILerpRate( 5, flFrameTime ), MyTable.flCrosshairAlpha, 255 )
 		else
-			local flAlpha = math_max( 0, 255 - ( 255 * 4 ) * MyTable.flCurrentRecoilForCrosshair / min( 20, self:GetMaxClip1() * ( 2 / 3 ) ) )
+			local flAlpha = math_max( 0, 255 - ( 255 * 10 ) * MyTable.flCurrentRecoilForCrosshair ^ .5 / min( 20, self:GetMaxClip1() * ( 2 / 3 ) ) )
 			MyTable.flCrosshairAlpha = flAlpha
 		end
 	end

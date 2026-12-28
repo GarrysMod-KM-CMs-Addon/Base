@@ -3,6 +3,7 @@ DMG_RAYLEIGH = DMG_CLUB + DMG_SONIC + DMG_BLAST
 local GetTimeScale = game.GetTimeScale
 
 local l_flTimeScale = GetConVarNumber "host_timescale"
+local l_bCheats = GetConVarNumber "sv_cheats" == 1
 
 local tonumber = tonumber
 
@@ -11,7 +12,15 @@ cvars.AddChangeCallback( "host_timescale", function( _, _, flNew )
 	if flNew then l_flTimeScale = flNew end
 end, "TimeScale()" )
 
-function TimeScale() return GetTimeScale() * l_flTimeScale end
+cvars.AddChangeCallback( "sv_cheats", function( _, _, bNew )
+	l_bCheats = tonumber( flNew ) == 1
+end, "TimeScale()" )
+
+function TimeScale()
+	if l_bCheats then return GetTimeScale() * l_flTimeScale end
+
+	return GetTimeScale()
+end
 
 function NameOf( pEntity )
 	local fNick = pEntity.Nick
