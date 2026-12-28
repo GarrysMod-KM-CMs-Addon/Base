@@ -7,8 +7,10 @@
 local random = math.random // random is love, random is life
 
 // TODO: Dodging in non-blocked directions
-// TODO: Teach 'em to shoot at vTarget even after they've finished one plant as suppression
-// Whether or not they should shoot is the same code as WeaponsPlatformStrut abort code
+
+// TODO: Maybe, prolly, use lightweight suppression targets?
+// Are they different from on the move suppression targets?
+// I have no idea, this will need a whole new R&D department :)
 
 local TraceLine = util.TraceLine
 local max = math.max
@@ -107,6 +109,13 @@ RegisterSchedule( "PlantToShoot", {
 
 		local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 
+		local vTarget = pSchedule.vTarget
+
+		if vTarget && vTarget:Distance( vEnemy ) > self:GetPos():Distance( vEnemy ) ^ .8 then
+			vTarget = nil
+			//	pSchedule.vTarget = nil
+		end
+
 		local tr = TraceLine {
 			start = MyTable.GetShootPos( self ),
 			endpos = vEnemy,
@@ -118,90 +127,105 @@ RegisterSchedule( "PlantToShoot", {
 
 		if tr.Hit then
 			pSchedule.bSeenEnemy = nil
-			pSchedule.bFireOnTheMove = random() < .5
 		else
+			pSchedule.vTarget = vEnemy
+
 			if !pSchedule.bSeenEnemy && CurTime() > ( pSchedule.flNextSpot || 0 ) then
 				MyTable.AnnounceContact( self, MyTable )
 			end
 
 			pSchedule.flNextSpot = CurTime() + random() * 8
 			pSchedule.bSeenEnemy = true
+		end
 
-			if pSchedule.bFireOnTheMove then
-				if CurTime() > ( pSchedule.flBurstTime || 0 ) && random() <= 1 * MyTable.m_flFrameTime then pSchedule.bFireOnTheMove = nil end
+		if pSchedule.bFireOnTheMove then
+			if CurTime() > ( pSchedule.flBurstTime || 0 ) && random() <= 1 * MyTable.m_flFrameTime then pSchedule.bFireOnTheMove = nil end
 
-				local pWeapon = MyTable.pActiveWeaponTemplates.Weapon
+			local pWeapon = MyTable.pActiveWeaponTemplates.Weapon
 
-				local vShoot, dShoot = pWeapon.BarrelVector( self ), pWeapon.BarrelDirection( self )
+			local vShoot, dShoot = pWeapon.BarrelVector( self ), pWeapon.BarrelDirection( self )
 
-				if MyTable.CanAttackCustomSpacePart( self, pEnemy, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) then
-					MyTable.flWeaponPrimaryVolleyTimeMin = 0
-					MyTable.flWeaponPrimaryVolleyTimeMax = 6
+			local bEnemy = MyTable.CanAttackCustomSpacePart( self, pEnemy, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() )
 
-					MyTable.flWeaponPrimaryVolleyBreakMin = 0
-					MyTable.flWeaponPrimaryVolleyBreakMax = 1
+			if bEnemy || vTarget && MyTable.CanAttackCustomSpacePart( self, vTarget, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) then
+				MyTable.flWeaponPrimaryVolleyTimeMin = 0
+				MyTable.flWeaponPrimaryVolleyTimeMax = 6
 
-					MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMin = 0
-					MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMax = 1
+				MyTable.flWeaponPrimaryVolleyBreakMin = 0
+				MyTable.flWeaponPrimaryVolleyBreakMax = 1
 
-					// Strogg don't use CenterTarget. Hunters might... when they are in the game lololo- okay okay I get it! xD
+				MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMin = 0
+				MyTable.flWeaponPrimaryVolleyNonAutomaticDelayMax = 1
+
+				// Strogg don't use CenterTarget. Hunters might... when they are in the game lololo- okay okay I get it! xD
+				if bEnemy then
 					local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 					MyTable.vaAimTargetBody = vEnemy
 					MyTable.vaAimTargetPose = vEnemy
-
-					if MyTable.CanAttackCustomAimPart( self, pEnemy, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) && MyTable.WeaponPrimaryVolleyContainer( self, "Weapon", pWeapon.Automatic(), MyTable ) then
-						pSchedule.flBurstTime = math.max( pSchedule.flBurstTime || 0, CurTime() + .5 )
-
-						if tr.Hit then pWeapon.Holster( self ) else
-							if pWeapon.IsActive( self ) then
-								pWeapon.SetFiringIsAllowed( self )
-							else
-								pWeapon.Deploy( self )
-								pSchedule.flBurstTime = math.max( pSchedule.flBurstTime || 0, pWeapon.WillBeReadyBy( self ) + .5 )
-							end
-						end
-		
-						MyTable.WEAPON_STANCE = WEAPON_STANCE_AIMING
-					end
 				else
-					MyTable.pActiveWeaponTemplates.Weapon.Holster( self )
-					MyTable.WEAPON_STANCE = WEAPON_STANCE_PASSIVE
+					MyTable.vaAimTargetBody = vTarget
+					MyTable.vaAimTargetPose = vTarget
+				end
+
+				if MyTable.CanAttackCustomAimPart( self, bEnemy && pEnemy || vTarget, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) && MyTable.WeaponPrimaryVolleyContainer( self, "Weapon", pWeapon.Automatic(), MyTable ) then
+					pSchedule.flBurstTime = math.max( pSchedule.flBurstTime || 0, CurTime() + .5 )
+
+					if pWeapon.IsActive( self ) then
+						pWeapon.SetFiringIsAllowed( self, true )
+					else
+						pWeapon.Deploy( self )
+						pSchedule.flBurstTime = math.max( pSchedule.flBurstTime || 0, pWeapon.WillBeReadyBy( self ) + .5 )
+					end
+	
+					MyTable.WEAPON_STANCE = WEAPON_STANCE_AIMING
 				end
 			else
-				if random() <= .4 * MyTable.m_flFrameTime then pSchedule.bFireOnTheMove = true end
-
 				MyTable.pActiveWeaponTemplates.Weapon.Holster( self )
 				MyTable.WEAPON_STANCE = WEAPON_STANCE_PASSIVE
 			end
+		else
+			if random() <= .4 * MyTable.m_flFrameTime then pSchedule.bFireOnTheMove = true end
+
+			MyTable.pActiveWeaponTemplates.Weapon.Holster( self )
+			MyTable.WEAPON_STANCE = WEAPON_STANCE_PASSIVE
 		end
 
 		MyTable.MoveAlongPath( self, pPath, MyTable.WEAPON_STANCE == WEAPON_STANCE_PASSIVE && MyTable.flTopSpeed || MyTable.flJogSpeed )
 
 		if CurTime() > ( pSchedule.flBurstTime || 0 ) && pSchedule.flTimer <= 0 then
-			if tr.Hit then
-				local pEntity = tr.Entity
-				if IsValid( pEntity ) && MyTable.Disposition( self, pEntity ) == D_LI then
-					pSchedule.flTimer = random() * random() ^ 1.5 * 2
-				else pSchedule.flTimer = random() * random() ^ 1.5 * 1.5 end
+			local pWeapon = MyTable.pActiveWeaponTemplates.Weapon
+
+			local vShoot, dShoot = pWeapon.BarrelVector( self ), pWeapon.BarrelDirection( self )
+
+			local bDontShoot, vWhere = true
+			if MyTable.CanAttackCustomSpacePart( self, pEnemy, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) then
+				bDontShoot = nil
+			elseif vTarget && MyTable.CanAttackCustomSpacePart( self, vTarget, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) then
+				vWhere = vTarget
+				bDontShoot = nil
+			end
+
+			if bDontShoot then
+				pSchedule.flTimer = random() * random() * 10
 
 			else
 				MyTable.vaAimTargetBody = vEnemy
 				MyTable.vaAimTargetPose = vEnemy
 
 				if MyTable.bPlantToShoot then
-					if MyTable.IsInPlantDelta( self, vEnemy, MyTable ) then
+					if MyTable.IsInPlantDelta( self, vWhere || vEnemy, MyTable ) then
 						local pNew = MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
 						pNew.bDodged = pSchedule.bDodged
 						pNew.bSeenEnemy = pSchedule.bSeenEnemy
-						pNew.vEnemy = vEnemy
+						pNew.vTarget = vWhere
 						return
 					end
 				else
-					if MyTable.IsInPewDelta( self, vEnemy, MyTable ) then
+					if MyTable.IsInPewDelta( self, vWhere || vEnemy, MyTable ) then
 						local pNew = MyTable.SetSchedule( self, "PlantToShootPew", MyTable )
 						pNew.bDodged = pSchedule.bDodged
 						pNew.bSeenEnemy = pSchedule.bSeenEnemy
-						pNew.vEnemy = vEnemy
+						pNew.vTarget = vWhere
 						return
 					end
 				end
@@ -236,7 +260,7 @@ RegisterSchedule( "PlantToShoot", {
 						local pNew = MyTable.SetSchedule( self, "PlantToShootPlant", MyTable )
 						pNew.bDodged = pSchedule.bDodged
 						pNew.bSeenEnemy = pSchedule.bSeenEnemy
-						pNew.vEnemy = vEnemy
+						pNew.vTarget = vEnemy
 						return
 					end
 				else
@@ -244,7 +268,7 @@ RegisterSchedule( "PlantToShoot", {
 						local pNew = MyTable.SetSchedule( self, "PlantToShootPew", MyTable )
 						pNew.bDodged = pSchedule.bDodged
 						pNew.bSeenEnemy = pSchedule.bSeenEnemy
-						pNew.vEnemy = vEnemy
+						pNew.vTarget = vEnemy
 						return
 					end
 				end
@@ -366,6 +390,7 @@ RegisterSchedule( "PlantToShootPew", {
 
 			local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
 			pNew.bSeenEnemy = pSchedule.bSeenEnemy
+			pNew.vTarget = vTarget
 
 			return
 		end
@@ -450,15 +475,14 @@ RegisterSchedule( "PlantToShootPlant", {
 		if !pSchedule.bDone then
 			local vEnemy = pEnemy:GetPos() + pEnemy:OBBCenter()
 
-			local tr = TraceLine {
-				start = MyTable.GetShootPos( self ),
-				endpos = vEnemy,
-				mask = MASK_SHOT_HULL,
-				filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy )
-			}
+			local pWeapon = MyTable.pActiveWeaponTemplates.Weapon
 
-			if tr.Hit then
-				if !pSchedule.vTarget then
+			local vShoot, dShoot = pWeapon.BarrelVector( self ), pWeapon.BarrelDirection( self )
+
+			if MyTable.CanAttackCustomSpacePart( self, pEnemy, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) then
+				local vTarget = pSchedule.vTarget
+
+				if !vTarget || !MyTable.CanAttackCustomSpacePart( self, vTarget, pTrueEnemy, MyTable, nil, dShoot, vShoot, pWeapon.SpreadX(), pWeapon.SpreadY() ) then
 					local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
 					pNew.bSeenEnemy = pSchedule.bSeenEnemy
 					return
@@ -510,6 +534,7 @@ RegisterSchedule( "PlantToShootPlant", {
 
 			local pNew = MyTable.SetSchedule( self, "PlantToShoot", MyTable )
 			pNew.bSeenEnemy = pSchedule.bSeenEnemy
+			pNew.vTarget = pSchedule.vTarget
 
 			return
 		end

@@ -359,7 +359,18 @@ function ENT:GroundMovement( pPath, tFilter, flToleranceOverride, bNoAvoid, fJum
 	end
 
 	if bNoAvoid then
-		pPath:Update( self )
+		if self:GetPos():DistToSqr( pGoal.pos ) <= flTolerance * flTolerance then
+			pPath:Update( self )
+		else
+			local vPos = self:GetPos()
+			pPath:MoveCursorToClosestPosition( vPos )
+			pPath:MoveCursor( flLookAhead )
+			local vTarget = pPath:GetPositionOnPath( pPath:GetCursorPosition() )
+			self.aNavigation = ( vTarget - vPos ):Angle()
+			self.aLastAlongPathNavigation = self.aNavigation
+			pLocomotion:Approach( vTarget, 1 )
+		end
+
 		return
 	end
 

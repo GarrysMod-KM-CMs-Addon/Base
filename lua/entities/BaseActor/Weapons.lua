@@ -241,6 +241,7 @@ local isentity = isentity
 local rad = math.rad
 local cos = math.cos
 
+// TODO: This is old, and stupid.
 function ENT:CanAttackHelper( VecOrEnt, MyTable, vOverride, bNoStitching )
 	MyTable = MyTable || CEntity_GetTable( self )
 	if MyTable.GetWeaponClipPrimary( self, MyTable ) <= 0 then return end
@@ -275,11 +276,18 @@ function ENT:CanAttackCustom( VecOrEnt, pTrueEnemy, MyTable, vOverride, vAim, vS
 		vTarget = vOverride || pTarget:GetPos() + pTarget:OBBCenter()
 	else vTarget = VecOrEnt end
 
-	if IsValid( pTrueEnemy ) then
+	if IsValid( pTarget ) then
 		if util.TraceLine( {
 			start = vShoot,
 			endpos = vTarget,
-			filter = SimpleRelatedFilterTripleDouble( self, pEnemy, pTrueEnemy ),
+			filter = SimpleRelatedFilterTripleDouble( self, pTarget, pTrueEnemy ),
+			mask = MASK_SHOT_HULL
+		} ).Hit then return end
+	else
+		if util.TraceLine( {
+			start = vShoot,
+			endpos = vTarget,
+			filter = SimpleRelatedFilter( self ),
 			mask = MASK_SHOT_HULL
 		} ).Hit then return end
 	end
@@ -312,18 +320,18 @@ function ENT:CanAttackCustomSpacePart( VecOrEnt, pTrueEnemy, MyTable, vOverride,
 		vTarget = vOverride || pTarget:GetPos() + pTarget:OBBCenter()
 	else vTarget = VecOrEnt end
 
-	if IsValid( pTrueEnemy ) then
+	if IsValid( pTarget ) then
 		if util.TraceLine( {
 			start = vShoot,
 			endpos = vTarget,
 			filter = SimpleRelatedFilterTripleDouble( self, pTarget, pTrueEnemy ),
 			mask = MASK_SHOT_HULL
 		} ).Hit then return end
-	elseif IsValid( pTarget ) then
+	else
 		if util.TraceLine( {
 			start = vShoot,
 			endpos = vTarget,
-			filter = SimpleRelatedFilterDouble( self, pTarget ),
+			filter = SimpleRelatedFilter( self ),
 			mask = MASK_SHOT_HULL
 		} ).Hit then return end
 	end
