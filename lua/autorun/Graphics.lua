@@ -1195,7 +1195,7 @@ hook.Add( "GetMotionBlurValues", "Graphics", function()
 
 	// TODO: Maybe, instead of a min, let us get used to the terror blur?
 	// E.g. dampening increases as blur stays and lowers as it disappears
-	flRadial = flRadial + min( FLINCH_TERROR_BLUR_LERPED * ( 1 / 150 / 8 ) * pPlayer:GetNW2Float( "GAME_flTerrorBlurAmount", 1 ), 10 )
+	flRadial = flRadial + min( FLINCH_TERROR_BLUR_LERPED * ( 1 / 150 / 8 ) * pPlayer:GetNW2Float( "GAME_flTerrorBlurAmount", 1 ), 7.5 )
 
 	local pVehicle = pPlayer:GetNW2Entity "GAME_pVehicle"
 	if IsValid( pVehicle ) then
@@ -1219,9 +1219,9 @@ hook.Add( "GetMotionBlurValues", "Graphics", function()
 		l_flRadialBlur = Lerp( FRILerpRate( 50, FrameTime() ), l_flRadialBlur, math_Clamp( ( math.abs( flVelocity * vVelocity:GetNormalized():Dot( aEye:Forward() ) ^ 5 ) / pPlayer:GetRunSpeed() ) ^ 5 * .25, 0, MAX_RADIAL_BLUR ) )
 	end
 
-	l_flHorizontalBlur = Lerp( FRILerpRate( 50, FrameTime() ), l_flHorizontalBlur, math_Clamp( ( flVelocity * flRightDot / pPlayer:GetRunSpeed() ) ^ 2 * .01, -MAX_HORIZONTAL_BLUR, MAX_HORIZONTAL_BLUR ) )
+	l_flHorizontalBlur = Lerp( FRILerpRate( 50, FrameTime() ), l_flHorizontalBlur, math_Clamp( ( flVelocity * flRightDot / pPlayer:GetRunSpeed() ) ^ 2 * .02, -MAX_HORIZONTAL_BLUR, MAX_HORIZONTAL_BLUR ) )
 
-	l_flVerticalBlur = Lerp( FRILerpRate( 50, FrameTime() ), l_flVerticalBlur, math_Clamp( ( flVelocity * vVelocity:GetNormalized():Dot( aEye:Up() ) / pPlayer:GetRunSpeed() ) * .05, -MAX_VERTICAL_BLUR, MAX_VERTICAL_BLUR ) )
+	l_flVerticalBlur = Lerp( FRILerpRate( 50, FrameTime() ), l_flVerticalBlur, math_Clamp( ( flVelocity * vVelocity:GetNormalized():Dot( aEye:Up() ) / pPlayer:GetRunSpeed() ) * .02, -MAX_VERTICAL_BLUR, MAX_VERTICAL_BLUR ) )
 
 	flRadial = flRadial + l_flRadialBlur
 	flHorizontal = flHorizontal + l_flHorizontalBlur
